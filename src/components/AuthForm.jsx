@@ -221,8 +221,8 @@ export default function AuthForm({ mode }) {
           result = { error: { message: data.error } };
         } else {
           setMessageTone('success');
-          setMessage(data.needsEmailConfirmation ? 'Check your email to confirm your account.' : 'Account created! Redirecting...');
-          window.location.href = data.needsEmailConfirmation ? '/login' : '/account';
+          setMessage(data.needsEmailConfirmation ? 'Check your email to confirm your account.' : 'Account created! Entering studio...');
+          window.location.href = data.needsEmailConfirmation ? '/login' : '/';
           return;
         }
       } else {
@@ -247,7 +247,7 @@ export default function AuthForm({ mode }) {
           return;
         }
 
-        const target = next?.startsWith('/') ? next : '/account';
+        const target = next?.startsWith('/') ? next : '/';
         window.location.href = target;
       } else {
         setMessageTone('success');
@@ -322,14 +322,11 @@ export default function AuthForm({ mode }) {
         }}
       />
 
-      {/* Top Navigation Pill */}
-      <a
-        href="/"
-        className="fixed top-5 left-5 sm:top-7 sm:left-8 z-30 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#080c16]/80 px-4 py-2 text-xs font-medium text-white/75 backdrop-blur-xl transition-all hover:border-blue-400/40 hover:text-white hover:shadow-[0_0_20px_rgba(59,130,246,0.2)] group"
-      >
-        <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
-        <span>Back to Studio</span>
-      </a>
+      {/* Top Status Pill */}
+      <div className="fixed top-5 left-5 sm:top-7 sm:left-8 z-30 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#080c16]/80 px-4 py-2 text-xs font-medium text-white/75 backdrop-blur-xl">
+        <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse" />
+        <span>Private Studio Access</span>
+      </div>
 
       {/* 2FA Verification View */}
       {is2FAStep ? (

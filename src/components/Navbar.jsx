@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { ArrowUpRight, Menu, X, User } from 'lucide-react';
 
 export default function Navbar({ onOpenSearch }) {
   const [scrolled, setScrolled] = useState(false);
@@ -77,6 +77,16 @@ export default function Navbar({ onOpenSearch }) {
           >
             <span>Work With Us</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
+          </a>
+
+          {/* Account / Library Button */}
+          <a
+            href="/account"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 px-3 py-1.5 rounded-full transition-all shrink-0"
+            title="My Library & Account"
+          >
+            <User className="w-3.5 h-3.5 text-blue-400" />
+            <span className="hidden sm:inline">Account</span>
           </a>
 
           {/* Mobile hamburger */}

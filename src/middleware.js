@@ -1,6 +1,27 @@
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
+const PUBLIC_PATHS = [
+  '/login',
+  '/signup',
+  '/forgot-password',
+  '/reset-password',
+  '/privacy',
+  '/terms',
+  '/refund-policy',
+  '/shipping-policy',
+  '/contact',
+  '/faq',
+  '/robots.txt',
+  '/sitemap.xml',
+  '/icon.png',
+  '/apple-icon.png',
+];
+
+function isPublicPath(pathname) {
+  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 export async function middleware(request) {
   const host = request.headers.get('host') || '';
 
@@ -28,9 +49,21 @@ export async function middleware(request) {
   // 3. Check if request carries any Supabase auth cookies
   const allCookies = request.cookies.getAll();
   const hasAuthCookie = allCookies.some((c) => c.name.startsWith('sb-'));
+  const publicRoute = isPublicPath(pathname);
 
-  // If visitor is an anonymous guest and not visiting protected admin/account areas, skip Supabase auth network roundtrip
-  if (!hasAuthCookie && !pathname.startsWith('/admin') && !pathname.startsWith('/account')) {
+  // Fast-path redirect for unauthenticated visitors hitting protected storefront/app routes (0 Vercel CPU)
+  if (!hasAuthCookie) {
+    if (!publicRoute && !pathname.startsWith('/api/')) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = '/login';
+      const target = pathname + (request.nextUrl.search || '');
+      if (target && target !== '/') {
+        loginUrl.search = `?next=${encodeURIComponent(target)}`;
+      } else {
+        loginUrl.search = '';
+      }
+      return NextResponse.redirect(loginUrl);
+    }
     return NextResponse.next({ request });
   }
 
@@ -55,11 +88,36 @@ export async function middleware(request) {
     }
   );
 
+  let user = null;
   try {
-    await supabase.auth.getUser();
+    const { data } = await supabase.auth.getUser();
+    user = data?.user || null;
   } catch (err) {
     // Ignore network/auth refresh error in middleware
   }
+
+  // If auth cookie was expired/invalid and route requires login, redirect to /login
+  if (!user && !publicRoute && !pathname.startsWith('/api/')) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = '/login';
+    const target = pathname + (request.nextUrl.search || '');
+    if (target && target !== '/') {
+      loginUrl.search = `?next=${encodeURIComponent(target)}`;
+    } else {
+      loginUrl.search = '';
+    }
+    return NextResponse.redirect(loginUrl);
+  }
+
+  // If already logged in and visiting /login or /signup (without needs2fa=1), send straight to website
+  const isNeeds2FA = request.nextUrl.searchParams.get('needs2fa') === '1';
+  if (user && !isNeeds2FA && (pathname === '/login' || pathname === '/signup')) {
+    const homeUrl = request.nextUrl.clone();
+    homeUrl.pathname = '/';
+    homeUrl.search = '';
+    return NextResponse.redirect(homeUrl);
+  }
+
   return response;
 }
 
