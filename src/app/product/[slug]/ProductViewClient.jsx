@@ -587,6 +587,7 @@ export default function ProductViewClient({ asset, relatedAssets = [] }) {
           <ProductReviews
             productId={asset.slug || asset.id}
             productType={asset.type}
+            refreshKey={downloadSuccess ? 1 : 0}
           />
         </div>
 

@@ -20,7 +20,7 @@ function StarRow({ rating, size = 'w-3.5 h-3.5' }) {
   );
 }
 
-export default function ProductReviews({ productId, productType = 'free', compact = false }) {
+export default function ProductReviews({ productId, productType = 'free', compact = false, refreshKey = 0 }) {
   const [reviews, setReviews] = useState([]);
   const [stats, setStats] = useState({ averageRating: 0, totalCount: 0 });
   const [canReview, setCanReview] = useState(false);
@@ -58,7 +58,7 @@ export default function ProductReviews({ productId, productType = 'free', compac
 
   useEffect(() => {
     loadReviews();
-  }, [loadReviews]);
+  }, [loadReviews, refreshKey]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -81,6 +81,9 @@ export default function ProductReviews({ productId, productType = 'free', compac
         setFeedback({ type: 'success', text: userReview ? 'Review updated!' : 'Thank you! Your verified review is live.' });
         setShowForm(false);
         await loadReviews();
+        try {
+          window.dispatchEvent(new CustomEvent('dwb_review_published'));
+        } catch {}
       }
     } catch {
       setFeedback({ type: 'error', text: 'Network error while submitting review.' });

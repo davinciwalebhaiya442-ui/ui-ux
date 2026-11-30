@@ -567,6 +567,7 @@ export default function ProductModal({ asset, onClose }) {
           <ProductReviews
             productId={asset.slug || asset.id}
             productType={asset.type}
+            refreshKey={downloadSuccess ? 1 : 0}
             compact
           />
 
