@@ -75,17 +75,68 @@ async function getInitialComparison() {
   }
 }
 
+async function getInitialReviews() {
+  try {
+    const [reviews, aggregate] = await Promise.all([
+      prisma.productReview.findMany({
+        where: { approved: true },
+        orderBy: { createdAt: 'desc' },
+        take: 9,
+        include: {
+          user: { select: { name: true, email: true } },
+          product: { select: { id: true, name: true, slug: true, type: true } },
+        },
+      }),
+      prisma.productReview.aggregate({
+        where: { approved: true },
+        _avg: { rating: true },
+        _count: { id: true },
+      }),
+    ]);
+
+    return {
+      reviews: reviews.map((r) => ({
+        id: r.id,
+        rating: r.rating,
+        title: r.title || '',
+        comment: r.comment,
+        verifiedType: r.verifiedType,
+        createdAt: r.createdAt.toISOString(),
+        authorName: r.user?.name?.trim() || (r.user?.email ? r.user.email.split('@')[0] : 'Studio Member'),
+        product: r.product
+          ? {
+              id: r.product.id,
+              name: r.product.name,
+              slug: r.product.slug,
+              type: r.product.type,
+            }
+          : null,
+      })),
+      stats: {
+        averageRating: aggregate._avg?.rating ? Number(aggregate._avg.rating.toFixed(1)) : 0,
+        totalCount: aggregate._count?.id || 0,
+      },
+    };
+  } catch (error) {
+    console.error('Failed to get initial reviews:', error);
+    return { reviews: [], stats: { averageRating: 0, totalCount: 0 } };
+  }
+}
+
 export default async function Home() {
-  const [initialProducts, initialHero, initialComparison] = await Promise.all([
+  const [initialProducts, initialHero, initialComparison, initialReviewData] = await Promise.all([
     getInitialProducts(),
     getInitialHero(),
     getInitialComparison(),
+    getInitialReviews(),
   ]);
   return (
     <HomeClient
       initialProducts={initialProducts}
       initialHero={initialHero}
       initialComparison={initialComparison}
+      initialReviews={initialReviewData.reviews}
+      initialReviewStats={initialReviewData.stats}
     />
   );
 }

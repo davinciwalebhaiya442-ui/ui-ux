@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import BeforeAfterSlider from '@/components/BeforeAfterSlider';
+import ProductReviews from '@/components/ProductReviews';
 import { useCurrency } from '@/context/CurrencyContext';
 import {
   Share2,
@@ -579,6 +580,14 @@ export default function ProductViewClient({ asset, relatedAssets = [] }) {
               </div>
             )}
           </div>
+        </div>
+
+        {/* Verified Community Reviews */}
+        <div className="border-t border-white/[0.08] pt-14 pb-16">
+          <ProductReviews
+            productId={asset.slug || asset.id}
+            productType={asset.type}
+          />
         </div>
 
         {/* Related Assets Section */}

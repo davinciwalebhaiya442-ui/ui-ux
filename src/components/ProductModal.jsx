@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { X, Check, Download, ShoppingBag, SlidersHorizontal, Image as ImageIcon, Film, Loader2, CheckCircle2, AlertCircle, Share2, Link2, ExternalLink } from 'lucide-react';
 import { useCurrency } from '@/context/CurrencyContext';
 import BeforeAfterSlider from './BeforeAfterSlider';
+import ProductReviews from './ProductReviews';
 
 export default function ProductModal({ asset, onClose }) {
   const { formatPrice } = useCurrency();
@@ -561,6 +562,13 @@ export default function ProductModal({ asset, onClose }) {
               </div>
             </div>
           )}
+
+          {/* Verified Reviews */}
+          <ProductReviews
+            productId={asset.slug || asset.id}
+            productType={asset.type}
+            compact
+          />
 
         </div>
 

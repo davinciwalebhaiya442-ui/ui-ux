@@ -12,6 +12,7 @@ import ToolsSection from '@/components/ToolsSection';
 import ContentSection from '@/components/ContentSection';
 import StudioSection from '@/components/StudioSection';
 import AboutSection from '@/components/AboutSection';
+import ReviewsSection from '@/components/ReviewsSection';
 import Footer from '@/components/Footer';
 import ProductModal from '@/components/ProductModal';
 import { ChevronDown } from 'lucide-react';
@@ -40,6 +41,8 @@ export default function HomeClient({
   initialProducts = [],
   initialHero = null,
   initialComparison = null,
+  initialReviews = [],
+  initialReviewStats = { averageRating: 0, totalCount: 0 },
 }) {
   const [selectedAsset, setSelectedAsset] = useState(null);
   const [heroSettings, setHeroSettings] = useState(() => initialHero || DEFAULT_HERO);
@@ -291,7 +294,10 @@ export default function HomeClient({
           {/* 06: STUDIO NOTES & PHILOSOPHY */}
           <AboutSection />
 
-          {/* 07: FOOTER CLOSING FRAME */}
+          {/* 07: VERIFIED COMMUNITY REVIEWS */}
+          <ReviewsSection initialReviews={initialReviews} initialStats={initialReviewStats} />
+
+          {/* 08: FOOTER CLOSING FRAME */}
           <Footer />
         </div>
       </div>

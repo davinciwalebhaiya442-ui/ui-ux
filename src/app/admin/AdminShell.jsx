@@ -196,6 +196,7 @@ const NAV_ITEMS = [
   { group: 'BUSINESS', items: [
     { label: 'Orders', href: '/admin/orders', icon: ShoppingBag, badgeKey: 'orders' },
     { label: 'Coupons & Promos', href: '/admin/coupons', icon: TicketPercent },
+    { label: 'Reviews', href: '/admin/reviews', icon: Star },
     { label: 'Users', href: '/admin/users', icon: Users },
     { label: 'Studio Requests', href: '/admin/studio', icon: BriefcaseBusiness, badgeKey: 'studio' },
     { label: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
