@@ -11,7 +11,7 @@ void main() {
 }
 `;
 
-// Minimal cinematic atmospheric light cone, subtle volumetric haze & 35mm film grain
+// Cinematic minimal shader: deep obsidian, volumetric projector beam, subtle anamorphic flare & soft bokeh dust
 const fragmentShader = `
 precision highp float;
 
@@ -40,50 +40,71 @@ float noise(vec2 p) {
 float fbm(vec2 p) {
   float value = 0.0;
   float amp = 0.5;
+  mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
   for (int i = 0; i < 4; i++) {
     value += amp * noise(p);
-    p *= 2.02;
+    p = rot * p * 2.02;
     amp *= 0.5;
   }
   return value;
+}
+
+// Soft floating bokeh light particle layer
+float bokehLayer(vec2 uv, float scale, float speed) {
+  vec2 gv = fract(uv * scale) - 0.5;
+  vec2 id = floor(uv * scale);
+  float n = hash(id);
+  vec2 offset = vec2(sin(uTime * speed + n * 6.28), cos(uTime * speed * 0.8 + n * 6.28)) * 0.28;
+  float d = length(gv - offset);
+  float size = mix(0.02, 0.075, fract(n * 31.7));
+  float alpha = smoothstep(size, size * 0.15, d);
+  return alpha * smoothstep(0.65, 1.0, n) * 0.22;
 }
 
 void main() {
   vec2 aspectUv = (gl_FragCoord.xy - 0.5 * uResolution.xy) / min(uResolution.x, uResolution.y);
   vec2 mouseAspect = (uMouse - 0.5) * vec2(uResolution.x / min(uResolution.x, uResolution.y), uResolution.y / min(uResolution.x, uResolution.y));
 
-  // Slow drifting atmospheric haze
-  float t = uTime * 0.06;
-  float haze = fbm(aspectUv * 1.15 + vec2(t * 0.5, -t * 0.35));
-  float haze2 = fbm(aspectUv * 2.1 - vec2(t * 0.3, t * 0.4));
+  float t = uTime * 0.08;
+  float haze = fbm(aspectUv * 1.2 + vec2(t * 0.6, -t * 0.4));
+  float haze2 = fbm(aspectUv * 2.2 - vec2(t * 0.35, t * 0.45));
 
-  // Soft overhead cinema projector / moonlit cone
-  vec2 beamOrigin = vec2(mouseAspect.x * 0.18, 0.85);
+  // Overhead cinema projector cone following cursor subtly
+  vec2 beamOrigin = vec2(mouseAspect.x * 0.22, 0.9);
   float distFromCenter = abs(aspectUv.x - beamOrigin.x);
-  float beamWidth = 0.25 + (0.85 - aspectUv.y) * 0.45;
-  float cone = exp(-pow(distFromCenter / max(0.2, beamWidth), 2.0) * 1.8);
-  cone *= smoothstep(-0.75, 0.65, aspectUv.y);
+  float beamWidth = 0.28 + (0.9 - aspectUv.y) * 0.48;
+  float cone = exp(-pow(distFromCenter / max(0.2, beamWidth), 2.0) * 1.7);
+  cone *= smoothstep(-0.85, 0.68, aspectUv.y);
 
-  // Subtle cursor halo
-  float cursorGlow = exp(-length(aspectUv - mouseAspect) * 2.4) * 0.09;
+  // Subtle horizontal anamorphic lens streak
+  float streak = exp(-abs(aspectUv.y - mouseAspect.y * 0.45) * 14.0) * exp(-abs(aspectUv.x - mouseAspect.x * 0.45) * 1.2) * 0.18;
 
-  // Deep cinema void palette (#040508 -> soft silver-slate light)
-  vec3 voidBlack = vec3(0.015, 0.018, 0.026);
-  vec3 coolSlate = vec3(0.11, 0.14, 0.21);
-  vec3 silverBeam = vec3(0.32, 0.39, 0.52);
+  // Soft cursor halo
+  float cursorGlow = exp(-length(aspectUv - mouseAspect) * 2.1) * 0.14;
+
+  // Drifting out-of-focus cinema dust motes
+  float bokeh = bokehLayer(aspectUv + vec2(0.0, -uTime * 0.015), 4.5, 0.35)
+              + bokehLayer(aspectUv + vec2(uTime * 0.01, -uTime * 0.02), 7.5, 0.45) * 0.6;
+
+  // Deep obsidian -> midnight cobalt -> silver-blue highlight
+  vec3 voidBlack = vec3(0.014, 0.017, 0.026);
+  vec3 midnightBlue = vec3(0.055, 0.10, 0.20);
+  vec3 cinemaSilver = vec3(0.28, 0.44, 0.72);
 
   vec3 col = voidBlack;
-  col += coolSlate * (cone * (0.45 + 0.55 * haze));
-  col += silverBeam * (cone * haze2 * 0.18);
-  col += silverBeam * cursorGlow;
+  col += midnightBlue * (cone * (0.55 + 0.65 * haze));
+  col += cinemaSilver * (cone * haze2 * 0.20);
+  col += cinemaSilver * cursorGlow;
+  col += vec3(0.45, 0.68, 0.98) * streak;
+  col += vec3(0.65, 0.80, 1.0) * bokeh;
 
-  // Organic 35mm cinema grain
-  float grain = (hash(gl_FragCoord.xy + fract(uTime * 13.7)) - 0.5) * 0.026;
+  // Subtle 35mm film grain
+  float grain = (hash(gl_FragCoord.xy + fract(uTime * 15.1)) - 0.5) * 0.024;
   col += grain;
 
-  // Smooth edge vignette
-  float vig = 1.0 - smoothstep(0.35, 1.35, length(aspectUv));
-  col *= mix(0.25, 1.0, vig);
+  // Smooth cinema vignette
+  float vig = 1.0 - smoothstep(0.38, 1.38, length(aspectUv));
+  col *= mix(0.28, 1.0, vig);
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -156,7 +177,7 @@ export default function AuthWebGLCanvas() {
       const animate = () => {
         frameId = requestAnimationFrame(animate);
         uniforms.uTime.value = clock.getElapsedTime();
-        uniforms.uMouse.value.lerp(targetMouse, 0.035);
+        uniforms.uMouse.value.lerp(targetMouse, 0.045);
         renderer.render(scene, camera);
       };
       animate();
