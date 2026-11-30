@@ -1,4 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
 import { prisma } from '@/lib/prisma';
 import { generateAndSendAdminOtp, verifyAdminOtp } from '@/lib/admin-2fa';
 
@@ -8,63 +7,50 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const email = String(body.email || '').trim().toLowerCase();
-    const password = String(body.password || '');
     const code = body.code ? String(body.code).trim() : '';
 
-    if (!email || !password) {
-      return Response.json({ error: 'Email and password are required.' }, { status: 400 });
+    if (!email) {
+      return Response.json({ error: 'Admin email is required.' }, { status: 400 });
     }
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!supabaseUrl || !supabaseAnonKey) {
-      return Response.json({ error: 'Auth configuration missing.' }, { status: 500 });
-    }
-
-    // Stateless verification: does NOT overwrite frontend customer cookies
-    const supabaseStateless = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
+    const profile = await prisma.profile.findFirst({
+      where: {
+        email: { equals: email, mode: 'insensitive' },
+        role: 'admin',
+      },
+      select: { userId: true, email: true, role: true },
     });
 
-    const { data, error } = await supabaseStateless.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error || !data?.user) {
-      return Response.json({ error: error?.message || 'Invalid admin credentials.' }, { status: 401 });
-    }
-
-    const profile = await prisma.profile.findUnique({
-      where: { userId: data.user.id },
-      select: { role: true, email: true },
-    });
-
-    if (profile?.role !== 'admin') {
+    if (!profile) {
       return Response.json(
-        { error: 'This account does not have administrator privileges.' },
+        { error: 'This email is not registered as an administrator.' },
         { status: 403 }
       );
     }
 
-    // Step 1: Send 2FA OTP
+    // Step 1: Dispatch 6-digit OTP directly to admin email
     if (!code) {
-      await generateAndSendAdminOtp(data.user);
+      const otpRes = await generateAndSendAdminOtp({
+        id: profile.userId,
+        email: profile.email,
+      });
       return Response.json({
         requiresOtp: true,
-        email: data.user.email,
+        email: profile.email,
+        rateLimited: Boolean(otpRes?.rateLimited),
+        message: otpRes?.message || 'A 6-digit verification code has been sent to your admin email.',
       });
     }
 
-    // Step 2: Verify 2FA OTP and set independent dwb_admin_2fa cookie
-    const verifyRes = await verifyAdminOtp(data.user.id, code);
+    // Step 2: Verify 6-digit OTP and set independent dwb_admin_2fa cookie
+    const verifyRes = await verifyAdminOtp(profile.userId, code);
     if (!verifyRes.success) {
       return Response.json({ error: verifyRes.error || 'Invalid verification code.' }, { status: 400 });
     }
 
     return Response.json({ success: true });
   } catch (err) {
-    console.error('Admin login error:', err);
-    return Response.json({ error: 'Unable to sign in to admin.' }, { status: 500 });
+    console.error('Admin OTP login error:', err);
+    return Response.json({ error: 'Unable to process admin OTP.' }, { status: 500 });
   }
 }

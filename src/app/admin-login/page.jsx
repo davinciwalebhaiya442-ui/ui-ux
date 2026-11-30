@@ -1,13 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ShieldCheck, ArrowRight, RefreshCw, Lock, Mail } from 'lucide-react';
+import { ShieldCheck, ArrowRight, RefreshCw, Mail } from 'lucide-react';
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
-  const [step, setStep] = useState('credentials'); // 'credentials' | 'otp'
+  const [step, setStep] = useState('email'); // 'email' | 'otp'
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [cooldown, setCooldown] = useState(0);
@@ -18,7 +17,7 @@ export default function AdminLoginPage() {
     return () => clearInterval(t);
   }, [cooldown]);
 
-  const handleCredentialsSubmit = async (e) => {
+  const handleSendOtp = async (e) => {
     e.preventDefault();
     setBusy(true);
     setMessage('');
@@ -26,15 +25,15 @@ export default function AdminLoginPage() {
       const res = await fetch('/api/auth/admin-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setMessage(data.error || 'Invalid credentials.');
+        setMessage(data.error || 'Unable to send OTP.');
       } else if (data.requiresOtp) {
         setStep('otp');
-        setCooldown(60);
-        setMessage('A 6-digit verification code has been sent to your admin email.');
+        setCooldown(45);
+        setMessage(data.message || 'A 6-digit verification code has been sent to your admin email.');
       }
     } catch {
       setMessage('Network error. Please try again.');
@@ -51,7 +50,7 @@ export default function AdminLoginPage() {
       const res = await fetch('/api/auth/admin-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, code: otpCode }),
+        body: JSON.stringify({ email, code: otpCode }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -74,11 +73,14 @@ export default function AdminLoginPage() {
       const res = await fetch('/api/auth/admin-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email }),
       });
+      const data = await res.json();
       if (res.ok) {
-        setCooldown(60);
-        setMessage('New 6-digit code dispatched.');
+        setCooldown(45);
+        setMessage(data.message || 'New 6-digit code dispatched.');
+      } else {
+        setMessage(data.error || 'Failed to resend code.');
       }
     } finally {
       setBusy(false);
@@ -93,41 +95,30 @@ export default function AdminLoginPage() {
             <ShieldCheck className="w-5 h-5" />
           </div>
           <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-blue-300">
-            DavinciWaleBhaiya // Admin Console
+            DavinciWaleBhaiya // Admin OTP
           </span>
         </div>
 
         <h1 className="text-2xl font-bold tracking-tight text-white mb-1.5">
-          {step === 'credentials' ? 'Admin Sign In' : 'Verify Admin OTP'}
+          {step === 'email' ? 'Admin Verification' : 'Enter 6-Digit OTP'}
         </h1>
         <p className="text-xs text-white/50 mb-6 leading-relaxed">
-          {step === 'credentials'
-            ? 'Dedicated administrator access. Does not affect your storefront customer session.'
-            : `Enter the 6-digit code sent to ${email}`}
+          {step === 'email'
+            ? 'Enter your admin email to receive a one-time 6-digit login code. No password needed.'
+            : `Enter the 6-digit security code sent to ${email}`}
         </p>
 
-        {step === 'credentials' ? (
-          <form onSubmit={handleCredentialsSubmit} className="space-y-4">
+        {step === 'email' ? (
+          <form onSubmit={handleSendOtp} className="space-y-4">
             <div className="relative">
               <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35" />
               <input
                 required
                 type="email"
+                autoFocus
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Admin email"
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-4 py-3 text-sm text-white placeholder-white/30 outline-none focus:border-blue-400/60"
-              />
-            </div>
-
-            <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35" />
-              <input
-                required
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Admin password"
+                placeholder="davinciwalebhaiya@gmail.com"
                 className="w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-4 py-3 text-sm text-white placeholder-white/30 outline-none focus:border-blue-400/60"
               />
             </div>
@@ -140,11 +131,11 @@ export default function AdminLoginPage() {
               {busy ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Authenticating…</span>
+                  <span>Sending OTP…</span>
                 </>
               ) : (
                 <>
-                  <span>Continue</span>
+                  <span>Send 6-Digit OTP</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -193,13 +184,13 @@ export default function AdminLoginPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setStep('credentials');
+                  setStep('email');
                   setOtpCode('');
                   setMessage('');
                 }}
                 className="hover:text-white text-[11px]"
               >
-                Change Account
+                Change Email
               </button>
             </div>
           </form>
