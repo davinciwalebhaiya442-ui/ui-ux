@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { AdminLayout } from '../AdminShell';
-import { Users, Search, FileSpreadsheet, RefreshCw, ShieldCheck, User } from 'lucide-react';
+import { Users, Search, FileSpreadsheet, RefreshCw, ShieldCheck, User, Globe, Download } from 'lucide-react';
 
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
+  const [guestSummary, setGuestSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
@@ -16,6 +17,7 @@ export default function UsersPage() {
       if (res.ok) {
         const d = await res.json();
         setUsers(d.users || []);
+        setGuestSummary(d.guestSummary || null);
       }
     } catch (err) {
       console.error('Failed to load users:', err);
@@ -88,6 +90,44 @@ export default function UsersPage() {
           </button>
         </div>
       </div>
+
+      {/* Guest / Anonymous Free Downloads Summary Card */}
+      {guestSummary && (
+        <div className="mb-6 rounded-2xl border border-sky-500/20 bg-gradient-to-r from-sky-950/30 via-[#0a1222] to-[#080c16] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+              <Globe className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-semibold text-white">
+                  Guest Free Downloads
+                </h3>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/25">
+                  No-Login Visitors
+                </span>
+              </div>
+              <p className="text-xs text-white/50 mt-0.5">
+                Anonymous visitors who downloaded free assets without signing in (counted automatically on product cards).
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-5 sm:gap-7 shrink-0 border-t sm:border-t-0 border-white/[0.06] pt-3 sm:pt-0">
+            <div>
+              <p className="text-[10px] font-mono uppercase tracking-wider text-white/40">Free Assets</p>
+              <p className="text-lg font-bold font-mono text-white mt-0.5">{guestSummary.freeAssetsCount}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-mono uppercase tracking-wider text-white/40">Total Downloads</p>
+              <p className="text-lg font-bold font-mono text-emerald-400 flex items-center gap-1.5 mt-0.5">
+                <Download className="w-4 h-4 text-emerald-400/80" />
+                <span>{Number(guestSummary.totalDownloads || 0).toLocaleString()}</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Search Input */}
       <div className="mb-6 relative max-w-md">

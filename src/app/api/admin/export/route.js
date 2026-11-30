@@ -21,8 +21,9 @@ export async function GET(request) {
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 
     if (type === 'customers') {
-      // 1. Fetch profiles and aggregated order data
+      // 1. Fetch registered profiles (excluding system guest bucket) and aggregated order data
       const profiles = await prisma.profile.findMany({
+        where: { userId: { not: 'guest_downloads' } },
         orderBy: { createdAt: 'desc' },
         include: {
           orders: {
