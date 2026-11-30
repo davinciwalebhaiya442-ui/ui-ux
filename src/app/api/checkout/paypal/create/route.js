@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { ensureCustomerProfile } from '@/lib/account';
+import { getAuthenticatedUser } from '@/lib/supabase/server';
 import { createPayPalOrder } from '@/lib/payments/paypal';
 import { validateAndCalculateCoupon } from '@/lib/coupons';
 
@@ -7,6 +8,10 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
   try {
+    const authUser = await getAuthenticatedUser().catch(() => null);
+    if (!authUser) {
+      return Response.json({ error: 'Please sign in to complete your purchase.' }, { status: 401 });
+    }
     const body = await request.json();
     const { productIds, email, name, couponCode } = body || {};
 

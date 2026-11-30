@@ -9,6 +9,11 @@ export async function POST(request, { params }) {
   try {
     const authUser = await getAuthenticatedUser().catch(() => null);
 
+    // Require login for BOTH Free and Paid downloads
+    if (!authUser) {
+      return Response.json({ error: 'LOGIN_REQUIRED' }, { status: 401 });
+    }
+
     const product = await prisma.product.findFirst({
       where: {
         OR: [{ id: params.id }, { slug: params.id }],

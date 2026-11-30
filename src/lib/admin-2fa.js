@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { sendEmail } from '@/lib/email';
 
 const COOKIE_NAME = 'dwb_admin_2fa';
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
+const COOKIE_MAX_AGE = 60 * 60 * 12; // 12 hours
 
 function getSecret() {
   return (

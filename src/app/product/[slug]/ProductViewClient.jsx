@@ -7,6 +7,8 @@ import Footer from '@/components/Footer';
 import BeforeAfterSlider from '@/components/BeforeAfterSlider';
 import ProductReviews from '@/components/ProductReviews';
 import { useCurrency } from '@/context/CurrencyContext';
+import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
+import LoginModal from '@/components/LoginModal';
 import {
   Share2,
   Check,
@@ -32,6 +34,7 @@ export default function ProductViewClient({ asset, relatedAssets = [] }) {
   const [directDownloadUrl, setDirectDownloadUrl] = useState('');
   const [directDownloadName, setDirectDownloadName] = useState('');
   const [downloadError, setDownloadError] = useState('');
+  const [loginPrompt, setLoginPrompt] = useState(null);
   const [copied, setCopied] = useState(false);
 
   const resolveUrl = (val) => {
@@ -150,7 +153,7 @@ export default function ProductViewClient({ asset, relatedAssets = [] }) {
 
       if (response.status === 401) {
         setIsDownloading(false);
-        setDownloadError('Download is currently unavailable. Please try again.');
+        setLoginPrompt('download');
         return;
       }
 
@@ -190,7 +193,15 @@ export default function ProductViewClient({ asset, relatedAssets = [] }) {
     }
   };
 
-  const handlePurchase = () => {
+  const handlePurchase = async () => {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { data } = await supabase.auth.getSession();
+      if (!data?.session) {
+        setLoginPrompt('purchase');
+        return;
+      }
+    } catch {}
     window.location.href = `/checkout?product=${asset.slug || asset.id}`;
   };
 
@@ -650,6 +661,25 @@ export default function ProductViewClient({ asset, relatedAssets = [] }) {
       </main>
 
       <Footer />
+
+      <LoginModal
+        open={Boolean(loginPrompt)}
+        onClose={() => setLoginPrompt(null)}
+        subtitle={
+          loginPrompt === 'purchase'
+            ? 'Sign in or create an account to purchase this asset.'
+            : 'Sign in or create an account to download this free asset.'
+        }
+        onSuccess={() => {
+          const action = loginPrompt;
+          setLoginPrompt(null);
+          if (action === 'download') {
+            handleFreeDownload();
+          } else if (action === 'purchase') {
+            window.location.href = `/checkout?product=${asset.slug || asset.id}`;
+          }
+        }}
+      />
     </div>
   );
 }

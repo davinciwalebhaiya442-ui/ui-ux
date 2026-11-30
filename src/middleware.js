@@ -1,33 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
-const PUBLIC_PATHS = [
-  '/login',
-  '/signup',
-  '/admin-login',
-  '/forgot-password',
-  '/reset-password',
-  '/privacy',
-  '/terms',
-  '/refund-policy',
-  '/shipping-policy',
-  '/contact',
-  '/faq',
-  '/robots.txt',
-  '/sitemap.xml',
-  '/icon.png',
-  '/apple-icon.png',
-];
-
-function isPublicPath(pathname) {
-  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-}
-
 export async function middleware(request) {
   const host = request.headers.get('host') || '';
 
   // 1. Canonical domain redirect: ensure all *.vercel.app domains redirect to davinciwalebhaiya.com
-  // so Razorpay's registered domain validation always matches and never gets blocked
   if (host.includes('vercel.app')) {
     const canonicalUrl = request.nextUrl.clone();
     canonicalUrl.host = 'davinciwalebhaiya.com';
@@ -47,24 +24,10 @@ export async function middleware(request) {
     return NextResponse.next({ request });
   }
 
-  // 3. Check if request carries any Supabase auth cookies
+  // 3. Fast-path for anonymous storefront visitors (0 Vercel CPU)
   const allCookies = request.cookies.getAll();
   const hasAuthCookie = allCookies.some((c) => c.name.startsWith('sb-'));
-  const publicRoute = isPublicPath(pathname);
-
-  // Fast-path redirect for unauthenticated visitors hitting protected storefront/app routes (0 Vercel CPU)
-  if (!hasAuthCookie) {
-    if (!publicRoute && !pathname.startsWith('/api/')) {
-      const loginUrl = request.nextUrl.clone();
-      loginUrl.pathname = '/login';
-      const target = pathname + (request.nextUrl.search || '');
-      if (target && target !== '/') {
-        loginUrl.search = `?next=${encodeURIComponent(target)}`;
-      } else {
-        loginUrl.search = '';
-      }
-      return NextResponse.redirect(loginUrl);
-    }
+  if (!hasAuthCookie && !pathname.startsWith('/account')) {
     return NextResponse.next({ request });
   }
 
@@ -89,26 +52,9 @@ export async function middleware(request) {
     }
   );
 
-  let user = null;
   try {
-    const { data } = await supabase.auth.getUser();
-    user = data?.user || null;
-  } catch (err) {
-    // Ignore network/auth refresh error in middleware
-  }
-
-  // If auth cookie was expired/invalid and route requires login, redirect to /login
-  if (!user && !publicRoute && !pathname.startsWith('/api/')) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = '/login';
-    const target = pathname + (request.nextUrl.search || '');
-    if (target && target !== '/') {
-      loginUrl.search = `?next=${encodeURIComponent(target)}`;
-    } else {
-      loginUrl.search = '';
-    }
-    return NextResponse.redirect(loginUrl);
-  }
+    await supabase.auth.getUser();
+  } catch {}
 
   return response;
 }

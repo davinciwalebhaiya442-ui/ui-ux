@@ -1,10 +1,15 @@
 import { prisma } from '@/lib/prisma';
 import { ensureCustomerProfile } from '@/lib/account';
+import { getAuthenticatedUser } from '@/lib/supabase/server';
 import { getRazorpay } from '@/lib/payments/razorpay';
 import { validateAndCalculateCoupon } from '@/lib/coupons';
 
 export async function POST(request) {
   try {
+    const authUser = await getAuthenticatedUser().catch(() => null);
+    if (!authUser) {
+      return Response.json({ error: 'Please sign in to complete your purchase.' }, { status: 401 });
+    }
     const body = await request.json();
     const { productIds, email, name, currency: requestedCurrency, couponCode } = body || {};
 

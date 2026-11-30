@@ -499,7 +499,7 @@ export function AdminLayout({ children, title = 'Dashboard' }) {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
     } catch {}
-    window.location.href = '/login?next=/admin';
+    window.location.href = '/admin-login';
   };
 
   // Build Breadcrumbs

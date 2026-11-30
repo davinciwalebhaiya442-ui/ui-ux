@@ -1,62 +1,30 @@
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedUser } from '@/lib/supabase/server';
 import { verifyAdmin2FACookie, getVerifiedAdminUserIdFromCookie } from '@/lib/admin-2fa';
 
 export async function getAdminUser() {
-  // 1. Check independent Admin 2FA session cookie first (works even if testing customer login on storefront)
+  // Strictly require the dedicated HMAC-signed Admin OTP cookie (frontend website logins never grant admin access)
   const verifiedAdminId = await getVerifiedAdminUserIdFromCookie();
-  if (verifiedAdminId) {
-    const adminProfile = await prisma.profile
-      .findUnique({
-        where: { userId: verifiedAdminId },
-        select: { id: true, userId: true, role: true, email: true, name: true },
-      })
-      .catch(() => null);
-    if (adminProfile?.role === 'admin') {
-      return {
-        user: { id: adminProfile.userId, email: adminProfile.email },
-        profile: adminProfile,
-        is2faVerified: true,
-      };
-    }
+  if (!verifiedAdminId) {
+    return { user: null, profile: null, is2faVerified: false };
   }
 
-  const user = await getAuthenticatedUser();
-  if (!user) return { user: null, profile: null, is2faVerified: false };
+  const adminProfile = await prisma.profile
+    .findUnique({
+      where: { userId: verifiedAdminId },
+      select: { id: true, userId: true, role: true, email: true, name: true },
+    })
+    .catch(() => null);
 
-  let profile = await prisma.profile.findUnique({
-    where: { userId: user.id },
-    select: { id: true, role: true, email: true, name: true },
-  });
-
-  if (!profile) {
-    const isFirstAdmin =
-      user.email === 'admin@gmail.com' ||
-      (await prisma.profile.count({ where: { role: 'admin' } })) === 0;
-
-    profile = await prisma.profile
-      .create({
-        data: {
-          userId: user.id,
-          email: user.email,
-          name: user.user_metadata?.name || null,
-          role: isFirstAdmin ? 'admin' : 'customer',
-        },
-        select: { id: true, role: true, email: true, name: true },
-      })
-      .catch(() => null);
-  } else if (user.email === 'admin@gmail.com' && profile.role !== 'admin') {
-    profile = await prisma.profile
-      .update({
-        where: { userId: user.id },
-        data: { role: 'admin' },
-        select: { id: true, role: true, email: true, name: true },
-      })
-      .catch(() => profile);
+  if (adminProfile?.role !== 'admin') {
+    return { user: null, profile: null, is2faVerified: false };
   }
 
-  return { user, profile, is2faVerified: false };
+  return {
+    user: { id: adminProfile.userId, email: adminProfile.email },
+    profile: adminProfile,
+    is2faVerified: true,
+  };
 }
 
 export async function requireAdmin() {

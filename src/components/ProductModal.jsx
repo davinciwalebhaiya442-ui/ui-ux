@@ -3,8 +3,10 @@
 import { useEffect, useState, useMemo } from 'react';
 import { X, Check, Download, ShoppingBag, SlidersHorizontal, Image as ImageIcon, Film, Loader2, CheckCircle2, AlertCircle, Share2, Link2, ExternalLink } from 'lucide-react';
 import { useCurrency } from '@/context/CurrencyContext';
+import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import BeforeAfterSlider from './BeforeAfterSlider';
 import ProductReviews from './ProductReviews';
+import LoginModal from './LoginModal';
 
 export default function ProductModal({ asset, onClose }) {
   const { formatPrice } = useCurrency();
@@ -14,6 +16,7 @@ export default function ProductModal({ asset, onClose }) {
   const [directDownloadUrl, setDirectDownloadUrl] = useState('');
   const [directDownloadName, setDirectDownloadName] = useState('');
   const [downloadError, setDownloadError] = useState('');
+  const [loginPrompt, setLoginPrompt] = useState(null); // null | 'download' | 'purchase'
   const [purchaseStage, setPurchaseStage] = useState('idle');
   const [copied, setCopied] = useState(false);
 
@@ -110,7 +113,7 @@ export default function ProductModal({ asset, onClose }) {
 
       if (response.status === 401) {
         setIsDownloading(false);
-        setDownloadError('Download is currently unavailable. Please try again.');
+        setLoginPrompt('download');
         return;
       }
 
@@ -152,7 +155,15 @@ export default function ProductModal({ asset, onClose }) {
     }
   };
 
-  const handlePurchase = () => {
+  const handlePurchase = async () => {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { data } = await supabase.auth.getSession();
+      if (!data?.session) {
+        setLoginPrompt('purchase');
+        return;
+      }
+    } catch {}
     window.location.href = `/checkout?product=${asset.slug || asset.id}`;
   };
 
@@ -574,6 +585,25 @@ export default function ProductModal({ asset, onClose }) {
         </div>
 
       </div>
+
+      <LoginModal
+        open={Boolean(loginPrompt)}
+        onClose={() => setLoginPrompt(null)}
+        subtitle={
+          loginPrompt === 'purchase'
+            ? 'Sign in or create an account to purchase this asset.'
+            : 'Sign in or create an account to download this free asset.'
+        }
+        onSuccess={() => {
+          const action = loginPrompt;
+          setLoginPrompt(null);
+          if (action === 'download') {
+            handleFreeDownload();
+          } else if (action === 'purchase') {
+            window.location.href = `/checkout?product=${asset.slug || asset.id}`;
+          }
+        }}
+      />
     </div>
   );
 }
