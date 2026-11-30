@@ -1,2 +1,5 @@
 import AuthForm from '@/components/AuthForm';
-export default function LoginPage() { return <main className="flex min-h-screen items-center justify-center bg-black px-4"><AuthForm mode="login" /></main>; }
+
+export default function LoginPage() {
+  return <AuthForm mode="login" />;
+}
