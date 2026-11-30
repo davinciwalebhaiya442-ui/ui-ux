@@ -81,7 +81,7 @@ async function getInitialReviews() {
       prisma.productReview.findMany({
         where: { approved: true },
         orderBy: { createdAt: 'desc' },
-        take: 9,
+        take: 18,
         include: {
           user: { select: { name: true, email: true } },
           product: { select: { id: true, name: true, slug: true, type: true } },
