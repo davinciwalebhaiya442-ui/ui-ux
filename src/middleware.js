@@ -4,6 +4,7 @@ import { createServerClient } from '@supabase/ssr';
 const PUBLIC_PATHS = [
   '/login',
   '/signup',
+  '/admin-login',
   '/forgot-password',
   '/reset-password',
   '/privacy',

@@ -1,11 +1,29 @@
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedUser } from '@/lib/supabase/server';
-import { verifyAdmin2FACookie } from '@/lib/admin-2fa';
+import { verifyAdmin2FACookie, getVerifiedAdminUserIdFromCookie } from '@/lib/admin-2fa';
 
 export async function getAdminUser() {
+  // 1. Check independent Admin 2FA session cookie first (works even if testing customer login on storefront)
+  const verifiedAdminId = await getVerifiedAdminUserIdFromCookie();
+  if (verifiedAdminId) {
+    const adminProfile = await prisma.profile
+      .findUnique({
+        where: { userId: verifiedAdminId },
+        select: { id: true, userId: true, role: true, email: true, name: true },
+      })
+      .catch(() => null);
+    if (adminProfile?.role === 'admin') {
+      return {
+        user: { id: adminProfile.userId, email: adminProfile.email },
+        profile: adminProfile,
+        is2faVerified: true,
+      };
+    }
+  }
+
   const user = await getAuthenticatedUser();
-  if (!user) return { user: null, profile: null };
+  if (!user) return { user: null, profile: null, is2faVerified: false };
 
   let profile = await prisma.profile.findUnique({
     where: { userId: user.id },
@@ -38,17 +56,17 @@ export async function getAdminUser() {
       .catch(() => profile);
   }
 
-  return { user, profile };
+  return { user, profile, is2faVerified: false };
 }
 
 export async function requireAdmin() {
   try {
-    const { user, profile } = await getAdminUser();
+    const { user, profile, is2faVerified } = await getAdminUser();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (profile?.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     // Verify 2FA session token
-    const is2faOk = await verifyAdmin2FACookie(user.id);
+    const is2faOk = is2faVerified || (await verifyAdmin2FACookie(user.id));
     if (!is2faOk) {
       return Response.json({ error: '2FA_REQUIRED' }, { status: 403 });
     }
@@ -68,14 +86,15 @@ export async function requireAdminPage() {
   try {
     result = await getAdminUser();
   } catch {
-    redirect('/login?next=/admin');
+    redirect('/admin-login');
   }
-  if (!result.user) redirect('/login?next=/admin');
-  if (result.profile?.role !== 'admin') redirect('/login?next=/admin&admin_required=1');
+  if (!result.user || result.profile?.role !== 'admin') {
+    redirect('/admin-login');
+  }
 
   // Verify 2FA session token
-  const is2faOk = await verifyAdmin2FACookie(result.user.id);
+  const is2faOk = result.is2faVerified || (await verifyAdmin2FACookie(result.user.id));
   if (!is2faOk) {
-    redirect('/login?next=/admin&needs2fa=1');
+    redirect('/admin-login?needs2fa=1');
   }
 }

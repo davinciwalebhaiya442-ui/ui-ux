@@ -46,6 +46,21 @@ export function verify2FAToken(userId, token) {
   return true;
 }
 
+export async function getVerifiedAdminUserIdFromCookie() {
+  try {
+    const cookieStore = cookies();
+    const cookie = cookieStore.get(COOKIE_NAME);
+    if (!cookie?.value) return null;
+    const parts = String(cookie.value).split(':');
+    if (parts.length !== 3) return null;
+    const userId = parts[0];
+    if (!verify2FAToken(userId, cookie.value)) return null;
+    return userId;
+  } catch {
+    return null;
+  }
+}
+
 export async function verifyAdmin2FACookie(userId) {
   try {
     const cookieStore = cookies();
