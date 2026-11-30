@@ -109,15 +109,6 @@ export async function middleware(request) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // If already logged in and visiting /login or /signup (without needs2fa=1), send straight to website
-  const isNeeds2FA = request.nextUrl.searchParams.get('needs2fa') === '1';
-  if (user && !isNeeds2FA && (pathname === '/login' || pathname === '/signup')) {
-    const homeUrl = request.nextUrl.clone();
-    homeUrl.pathname = '/';
-    homeUrl.search = '';
-    return NextResponse.redirect(homeUrl);
-  }
-
   return response;
 }
 

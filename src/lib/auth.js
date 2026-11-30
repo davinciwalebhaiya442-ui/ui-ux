@@ -71,7 +71,7 @@ export async function requireAdminPage() {
     redirect('/login?next=/admin');
   }
   if (!result.user) redirect('/login?next=/admin');
-  if (result.profile?.role !== 'admin') redirect('/');
+  if (result.profile?.role !== 'admin') redirect('/login?next=/admin&admin_required=1');
 
   // Verify 2FA session token
   const is2faOk = await verifyAdmin2FACookie(result.user.id);

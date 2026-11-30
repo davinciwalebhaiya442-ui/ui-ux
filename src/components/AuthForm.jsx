@@ -190,10 +190,14 @@ export default function AuthForm({ mode }) {
   const rootRef = useRef(null);
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
 
-  // Check if directed to login due to missing 2FA
+  // Check if directed to login due to missing 2FA or non-admin customer session
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
+      if (params.get('admin_required') === '1') {
+        setMessageTone('info');
+        setMessage('You are currently signed in as a customer. Sign in with your Admin account to open /admin.');
+      }
       if (params.get('needs2fa') === '1') {
         fetch('/api/auth/me')
           .then((res) => res.json())
