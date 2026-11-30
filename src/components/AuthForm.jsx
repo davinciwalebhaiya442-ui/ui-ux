@@ -4,18 +4,6 @@ import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import gsap from 'gsap';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
-import {
-  Eye,
-  EyeOff,
-  RefreshCw,
-  ArrowRight,
-  CheckCircle2,
-  AlertCircle,
-  ShieldCheck,
-  Mail,
-  Lock,
-  User,
-} from 'lucide-react';
 
 const AuthWebGLCanvas = dynamic(() => import('@/components/AuthWebGLCanvas'), {
   ssr: false,
@@ -36,8 +24,6 @@ export default function AuthForm({ mode }) {
   const [resendCooldown, setResendCooldown] = useState(0);
 
   const rootRef = useRef(null);
-  const cardRef = useRef(null);
-  const gleamRef = useRef(null);
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
 
   // Check if directed to login due to missing 2FA
@@ -68,7 +54,7 @@ export default function AuthForm({ mode }) {
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  // Cinematic GSAP Entrance + Subtle Top Specular Gleam
+  // Editorial Masked Reveal Animation
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -76,83 +62,32 @@ export default function AuthForm({ mode }) {
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
-        '.cinema-card',
-        { opacity: 0, y: 24, scale: 0.98 },
+        '.ed-line',
+        { yPercent: 110, opacity: 0 },
         {
+          yPercent: 0,
           opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.9,
+          duration: 0.95,
+          stagger: 0.08,
           ease: 'power3.out',
         }
       );
 
       gsap.fromTo(
-        '.cinema-stagger',
+        '.ed-fade',
         { opacity: 0, y: 14 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.65,
+          duration: 0.8,
           stagger: 0.06,
-          delay: 0.14,
+          delay: 0.16,
           ease: 'power3.out',
         }
       );
-
-      if (gleamRef.current) {
-        gsap.fromTo(
-          gleamRef.current,
-          { xPercent: -100, opacity: 0 },
-          {
-            xPercent: 180,
-            opacity: 0.9,
-            duration: 3.6,
-            repeat: -1,
-            repeatDelay: 2.5,
-            ease: 'sine.inOut',
-          }
-        );
-      }
     }, rootRef);
 
     return () => ctx.revert();
-  }, [mode, is2FAStep]);
-
-  // Subtle 3D Perspective Tilt on Desktop
-  useEffect(() => {
-    const card = cardRef.current;
-    if (!card || typeof window === 'undefined') return;
-    if (window.matchMedia('(pointer: coarse)').matches) return;
-
-    const onMove = (e) => {
-      const rect = card.getBoundingClientRect();
-      const nx = (e.clientX - rect.left) / rect.width - 0.5;
-      const ny = (e.clientY - rect.top) / rect.height - 0.5;
-      gsap.to(card, {
-        rotateY: nx * 4.5,
-        rotateX: -ny * 4.5,
-        transformPerspective: 1000,
-        duration: 0.45,
-        ease: 'power2.out',
-      });
-    };
-
-    const onLeave = () => {
-      gsap.to(card, {
-        rotateY: 0,
-        rotateX: 0,
-        duration: 0.7,
-        ease: 'power3.out',
-      });
-    };
-
-    card.addEventListener('pointermove', onMove);
-    card.addEventListener('pointerleave', onLeave);
-    return () => {
-      card.removeEventListener('pointermove', onMove);
-      card.removeEventListener('pointerleave', onLeave);
-    };
   }, [mode, is2FAStep]);
 
   const triggerSendOtp = async () => {
@@ -162,7 +97,7 @@ export default function AuthForm({ mode }) {
       if (res.ok) {
         setResendCooldown(60);
         setMessageTone('info');
-        setMessage('A 6-digit verification code has been sent to your email.');
+        setMessage('A 6-digit verification code has been dispatched to your email.');
       } else {
         setMessageTone('error');
         setMessage(data.error || 'Failed to dispatch code');
@@ -262,7 +197,7 @@ export default function AuthForm({ mode }) {
         window.location.href = target;
       } else {
         setMessageTone('success');
-        setMessage('Check your email for the recovery link.');
+        setMessage('Recovery link sent. Please check your inbox.');
       }
     } catch {
       setMessageTone('error');
@@ -272,128 +207,97 @@ export default function AuthForm({ mode }) {
     }
   };
 
-  const inputClass =
-    'w-full rounded-xl border border-white/[0.09] bg-black/40 pl-10 pr-4 py-3.5 text-sm text-white placeholder-white/30 outline-none transition-all duration-300 focus:border-sky-400/50 focus:bg-black/60 focus:shadow-[0_0_24px_rgba(56,189,248,0.12)] hover:border-white/20';
-
   const renderMessage = () => {
     if (!message) return null;
-    const isSuccess = messageTone === 'success';
-    const isInfo = messageTone === 'info';
+    const toneClass =
+      messageTone === 'success'
+        ? 'border-[#9ec7a7]/60 text-[#c9e7cf]'
+        : messageTone === 'info'
+        ? 'border-[#d4c5b2]/50 text-[#e8dfd3]'
+        : 'border-[#d99b78]/60 text-[#efc3aa]';
+
     return (
-      <div
-        className={`mt-4 flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${
-          isSuccess
-            ? 'border-emerald-400/25 bg-emerald-500/10 text-emerald-200'
-            : isInfo
-            ? 'border-sky-400/25 bg-sky-500/10 text-sky-200'
-            : 'border-amber-400/25 bg-amber-500/10 text-amber-200'
-        }`}
-      >
-        {isSuccess ? (
-          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
-        ) : (
-          <AlertCircle className={`w-4 h-4 shrink-0 mt-0.5 ${isInfo ? 'text-sky-400' : 'text-amber-400'}`} />
-        )}
-        <span>{message}</span>
-      </div>
+      <p className={`mt-5 border-l pl-3 py-0.5 text-xs leading-relaxed ${toneClass}`}>
+        {message}
+      </p>
     );
   };
 
-  const title = is2FAStep
-    ? 'Verify identity.'
-    : mode === 'login'
-    ? 'Enter the studio.'
-    : mode === 'signup'
-    ? 'Create account.'
-    : 'Reset access.';
+  const renderTitle = () => {
+    if (is2FAStep) {
+      return (
+        <>
+          Verify <span className="font-serif italic font-normal text-[#D8CEC0]">identity.</span>
+        </>
+      );
+    }
+    if (mode === 'login') {
+      return (
+        <>
+          Enter <span className="font-serif italic font-normal text-[#D8CEC0]">the studio.</span>
+        </>
+      );
+    }
+    if (mode === 'signup') {
+      return (
+        <>
+          Create <span className="font-serif italic font-normal text-[#D8CEC0]">an account.</span>
+        </>
+      );
+    }
+    return (
+      <>
+        Reset <span className="font-serif italic font-normal text-[#D8CEC0]">your key.</span>
+      </>
+    );
+  };
 
   const subtitle = is2FAStep
-    ? `Enter the 6-digit code sent to ${otpEmail}`
+    ? `Enter the 6-digit security code dispatched to ${otpEmail}.`
     : mode === 'login'
-    ? 'Sign in to unlock your tools, licenses & library.'
+    ? 'Sign in to access your color tools, licenses, and library.'
     : mode === 'signup'
-    ? 'Join DavinciWaleBhaiya to access the studio.'
-    : 'We will send a secure recovery link to your email.';
+    ? 'Create a member profile to enter the studio.'
+    : 'Enter your email to receive a password recovery link.';
 
   return (
     <main
       ref={rootRef}
-      className="relative min-h-screen w-full overflow-hidden bg-[#040508] text-white flex flex-col justify-between px-5 py-8 sm:py-10 selection:bg-white selection:text-black"
+      className="relative min-h-screen w-full overflow-hidden bg-[#060607] text-[#ECEBE8] flex flex-col justify-between px-6 sm:px-12 py-8 sm:py-10 selection:bg-[#ECEBE8] selection:text-[#060607]"
     >
-      {/* Volumetric Cinema Light, Anamorphic Flare & Bokeh Dust */}
+      {/* 35mm Warm Tungsten & Silver-Halide WebGL Atmosphere */}
       <AuthWebGLCanvas />
 
-      {/* Top Subtle Brand Mark */}
-      <header className="cinema-stagger relative z-10 flex justify-center pt-1">
-        <div className="inline-flex items-center gap-2.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]" />
-          <span className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/65">
-            DavinciWaleBhaiya
-          </span>
-        </div>
+      {/* Quiet Editorial Top Bar */}
+      <header className="ed-fade relative z-10 flex items-center justify-between">
+        <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-[#ECEBE8]/75">
+          DavinciWaleBhaiya
+        </span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#8C8984]">
+          Suite 01 — Private Access
+        </span>
       </header>
 
-      {/* Centerpiece: Sleek 3D-Tilt Obsidian Glass Monolith */}
-      <section className="relative z-10 w-full max-w-[420px] mx-auto my-auto py-8">
-        <div
-          ref={cardRef}
-          className="cinema-card relative overflow-hidden rounded-2xl border border-white/[0.11] bg-[#070a12]/72 p-7 sm:p-9 shadow-[0_30px_100px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
-        >
-          {/* Animated Specular Light Gleam along top border */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[1px] overflow-hidden">
-            <div
-              ref={gleamRef}
-              className="h-full w-1/2 bg-gradient-to-r from-transparent via-sky-300/80 to-transparent"
-            />
-          </div>
+      {/* Bare Architectural Centerpiece (Zero SaaS Card, Zero Icons) */}
+      <section className="relative z-10 w-full max-w-[400px] mx-auto my-auto py-12">
+        <div className="mb-10">
+          <h1 className="text-[36px] sm:text-[42px] font-medium tracking-[-0.03em] leading-[1.08] text-[#ECEBE8]">
+            <span className="block overflow-hidden pb-1">
+              <span className="ed-line block">{renderTitle()}</span>
+            </span>
+          </h1>
+          <p className="ed-fade mt-3 text-[13px] text-[#8C8984] leading-relaxed">
+            {subtitle}
+          </p>
+        </div>
 
-          {/* Subtle ambient top glow inside card */}
-          <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-40 w-64 rounded-full bg-sky-500/10 blur-3xl" />
-
-          {/* Segmented Mode Switcher */}
-          {!is2FAStep && mode !== 'forgot' && (
-            <div className="cinema-stagger mb-7 grid grid-cols-2 rounded-xl border border-white/[0.08] bg-black/40 p-1">
-              <a
-                href="/login"
-                className={`rounded-lg py-2 text-center text-xs font-medium transition-all duration-300 ${
-                  mode === 'login'
-                    ? 'bg-white/[0.1] text-white shadow-sm border border-white/[0.08]'
-                    : 'text-white/45 hover:text-white/80'
-                }`}
-              >
-                Sign In
-              </a>
-              <a
-                href="/signup"
-                className={`rounded-lg py-2 text-center text-xs font-medium transition-all duration-300 ${
-                  mode === 'signup'
-                    ? 'bg-white/[0.1] text-white shadow-sm border border-white/[0.08]'
-                    : 'text-white/45 hover:text-white/80'
-                }`}
-              >
-                Create Account
-              </a>
-            </div>
-          )}
-
-          <div className="cinema-stagger mb-6">
-            {is2FAStep && (
-              <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-sky-500/10 px-3 py-1 text-[10px] font-mono uppercase tracking-[0.2em] text-sky-300 mb-3">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>2FA Security</span>
-              </div>
-            )}
-            <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-white">
-              {title}
-            </h1>
-            <p className="mt-1.5 text-xs text-white/50 leading-relaxed">
-              {subtitle}
-            </p>
-          </div>
-
-          {is2FAStep ? (
-            <div className="cinema-stagger">
-              <form onSubmit={handleVerify2FA} className="space-y-4">
+        {is2FAStep ? (
+          <div className="ed-fade">
+            <form onSubmit={handleVerify2FA} className="space-y-7">
+              <div className="relative group">
+                <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#8C8984] mb-1">
+                  Verification Code
+                </label>
                 <input
                   type="text"
                   required
@@ -402,186 +306,197 @@ export default function AuthForm({ mode }) {
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                   placeholder="000000"
-                  className="w-full rounded-xl border border-sky-400/30 bg-black/50 px-4 py-3.5 text-center font-mono text-2xl font-medium tracking-[0.45em] text-white placeholder-white/20 outline-none transition-all focus:border-sky-400/70"
+                  className="w-full bg-transparent border-b border-white/15 py-2.5 font-mono text-2xl tracking-[0.45em] text-[#ECEBE8] placeholder-white/15 outline-none transition-colors duration-300 focus:border-[#D8CEC0]"
                 />
-
-                <button
-                  type="submit"
-                  disabled={busy || otpCode.length !== 6}
-                  className="group relative w-full overflow-hidden rounded-xl bg-white px-4 py-3.5 text-sm font-medium text-black transition-all duration-300 hover:bg-sky-50 hover:shadow-[0_0_28px_rgba(255,255,255,0.2)] disabled:opacity-45 flex items-center justify-center gap-2"
-                >
-                  {busy ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Verifying…</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Verify & Enter</span>
-                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                    </>
-                  )}
-                </button>
-              </form>
-
-              {renderMessage()}
-
-              <div className="mt-5 pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs text-white/45">
-                <button
-                  type="button"
-                  disabled={resendCooldown > 0}
-                  onClick={triggerSendOtp}
-                  className="hover:text-white disabled:opacity-40 transition-colors"
-                >
-                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend code'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCancel2FA}
-                  className="hover:text-white transition-colors"
-                >
-                  Switch account
-                </button>
               </div>
-            </div>
-          ) : (
-            <div className="cinema-stagger">
-              <form onSubmit={submit} className="space-y-3.5">
-                {mode === 'signup' && (
-                  <div className="relative group">
-                    <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 transition-colors group-focus-within:text-sky-300" />
-                    <input
-                      required
-                      type="text"
-                      className={inputClass}
-                      placeholder="Full name"
-                      value={form.name}
-                      onChange={(e) => set('name', e.target.value)}
-                    />
-                  </div>
-                )}
 
+              <button
+                type="submit"
+                disabled={busy || otpCode.length !== 6}
+                className="group w-full rounded-full bg-[#ECEBE8] text-[#09090B] px-6 py-3.5 text-xs font-medium tracking-wide transition-all duration-300 hover:bg-white disabled:opacity-40 flex items-center justify-between"
+              >
+                <span>{busy ? 'Verifying…' : 'Verify & enter'}</span>
+                <span className="transition-transform duration-300 group-hover:translate-x-1">&rarr;</span>
+              </button>
+            </form>
+
+            {renderMessage()}
+
+            <div className="mt-8 flex items-center justify-between text-xs text-[#8C8984]">
+              <button
+                type="button"
+                disabled={resendCooldown > 0}
+                onClick={triggerSendOtp}
+                className="hover:text-[#ECEBE8] disabled:opacity-40 transition-colors"
+              >
+                {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend code'}
+              </button>
+              <button
+                type="button"
+                onClick={handleCancel2FA}
+                className="hover:text-[#ECEBE8] transition-colors"
+              >
+                Switch account
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="ed-fade">
+            <form onSubmit={submit} className="space-y-6">
+              {mode === 'signup' && (
                 <div className="relative group">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 transition-colors group-focus-within:text-sky-300" />
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#8C8984] mb-1">
+                    Name
+                  </label>
                   <input
                     required
-                    type="email"
-                    className={inputClass}
-                    placeholder="Email address"
-                    value={form.email}
-                    onChange={(e) => set('email', e.target.value)}
+                    type="text"
+                    value={form.name}
+                    onChange={(e) => set('name', e.target.value)}
+                    placeholder="Your full name"
+                    className="w-full bg-transparent border-b border-white/15 py-2.5 text-sm text-[#ECEBE8] placeholder-white/20 outline-none transition-colors duration-300 focus:border-[#D8CEC0]"
                   />
                 </div>
+              )}
 
-                {mode !== 'forgot' && (
-                  <div className="relative group">
-                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 transition-colors group-focus-within:text-sky-300" />
+              <div className="relative group">
+                <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#8C8984] mb-1">
+                  Email
+                </label>
+                <input
+                  required
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => set('email', e.target.value)}
+                  placeholder="you@studio.com"
+                  className="w-full bg-transparent border-b border-white/15 py-2.5 text-sm text-[#ECEBE8] placeholder-white/20 outline-none transition-colors duration-300 focus:border-[#D8CEC0]"
+                />
+              </div>
+
+              {mode !== 'forgot' && (
+                <div className="relative group">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#8C8984]">
+                      Password
+                    </label>
+                    {mode === 'login' && (
+                      <a
+                        href="/forgot-password"
+                        className="text-[11px] text-[#8C8984] hover:text-[#ECEBE8] transition-colors"
+                      >
+                        Forgot?
+                      </a>
+                    )}
+                  </div>
+                  <div className="relative">
                     <input
                       required
                       minLength={8}
                       type={showPassword ? 'text' : 'password'}
-                      className={`${inputClass} pr-11`}
-                      placeholder="Password"
                       value={form.password}
                       onChange={(e) => set('password', e.target.value)}
+                      placeholder="Minimum 8 characters"
+                      className="w-full bg-transparent border-b border-white/15 py-2.5 pr-12 text-sm text-[#ECEBE8] placeholder-white/20 outline-none transition-colors duration-300 focus:border-[#D8CEC0]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/75 transition-colors"
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[10px] uppercase tracking-wider text-[#8C8984] hover:text-[#ECEBE8] transition-colors"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showPassword ? 'Hide' : 'Show'}
                     </button>
                   </div>
-                )}
+                </div>
+              )}
 
-                {mode === 'signup' && (
-                  <div className="relative group">
-                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 transition-colors group-focus-within:text-sky-300" />
+              {mode === 'signup' && (
+                <div className="relative group">
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#8C8984] mb-1">
+                    Confirm Password
+                  </label>
+                  <div className="relative">
                     <input
                       required
                       minLength={8}
                       type={showConfirm ? 'text' : 'password'}
-                      className={`${inputClass} pr-11`}
-                      placeholder="Confirm password"
                       value={form.confirm}
                       onChange={(e) => set('confirm', e.target.value)}
+                      placeholder="Repeat password"
+                      className="w-full bg-transparent border-b border-white/15 py-2.5 pr-12 text-sm text-[#ECEBE8] placeholder-white/20 outline-none transition-colors duration-300 focus:border-[#D8CEC0]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirm((prev) => !prev)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/75 transition-colors"
-                      aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                      className="absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[10px] uppercase tracking-wider text-[#8C8984] hover:text-[#ECEBE8] transition-colors"
                     >
-                      {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showConfirm ? 'Hide' : 'Show'}
                     </button>
                   </div>
-                )}
-
-                {mode === 'login' && (
-                  <div className="flex justify-end pt-0.5">
-                    <a
-                      href="/forgot-password"
-                      className="text-xs text-white/45 hover:text-sky-300 transition-colors"
-                    >
-                      Forgot password?
-                    </a>
-                  </div>
-                )}
-
-                <div className="pt-1">
-                  <button
-                    disabled={busy}
-                    className="group relative w-full overflow-hidden rounded-xl bg-white px-4 py-3.5 text-sm font-medium text-black transition-all duration-300 hover:bg-sky-50 hover:shadow-[0_0_32px_rgba(56,189,248,0.22)] active:scale-[0.99] disabled:opacity-45 flex items-center justify-center gap-2"
-                  >
-                    <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-sky-400/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-                    <span className="relative inline-flex items-center gap-2">
-                      {busy ? (
-                        <>
-                          <RefreshCw className="w-4 h-4 animate-spin" />
-                          <span>Please wait…</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>
-                            {mode === 'login'
-                              ? 'Enter Studio'
-                              : mode === 'signup'
-                              ? 'Create Account'
-                              : 'Send Reset Link'}
-                          </span>
-                          <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                        </>
-                      )}
-                    </span>
-                  </button>
-                </div>
-              </form>
-
-              {renderMessage()}
-
-              {mode === 'forgot' && (
-                <div className="mt-5 text-center text-xs text-white/45">
-                  <a className="hover:text-white transition-colors" href="/login">
-                    Back to sign in
-                  </a>
                 </div>
               )}
+
+              <div className="pt-3">
+                <button
+                  disabled={busy}
+                  className="group w-full rounded-full bg-[#ECEBE8] text-[#09090B] px-6 py-3.5 text-xs font-medium tracking-wide transition-all duration-300 hover:bg-white disabled:opacity-45 flex items-center justify-between"
+                >
+                  <span>
+                    {busy
+                      ? 'Please wait…'
+                      : mode === 'login'
+                      ? 'Sign in'
+                      : mode === 'signup'
+                      ? 'Create account'
+                      : 'Send recovery link'}
+                  </span>
+                  <span className="transition-transform duration-300 group-hover:translate-x-1">
+                    &rarr;
+                  </span>
+                </button>
+              </div>
+            </form>
+
+            {renderMessage()}
+
+            {/* Editorial Text Links */}
+            <div className="mt-8 pt-6 border-t border-white/[0.08] flex items-center justify-between text-xs text-[#8C8984]">
+              {mode === 'login' && (
+                <>
+                  <span>New to the studio?</span>
+                  <a className="text-[#ECEBE8] hover:underline underline-offset-4 transition-colors" href="/signup">
+                    Create an account
+                  </a>
+                </>
+              )}
+              {mode === 'signup' && (
+                <>
+                  <span>Already a member?</span>
+                  <a className="text-[#ECEBE8] hover:underline underline-offset-4 transition-colors" href="/login">
+                    Sign in
+                  </a>
+                </>
+              )}
+              {mode === 'forgot' && (
+                <a className="text-[#ECEBE8] hover:underline underline-offset-4 transition-colors" href="/login">
+                  &larr; Back to sign in
+                </a>
+              )}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
-      {/* Quiet Legal Footer */}
-      <footer className="cinema-stagger relative z-10 flex items-center justify-center gap-5 pb-1 text-[11px] text-white/30">
-        <a href="/privacy" className="hover:text-white/70 transition-colors">
-          Privacy
-        </a>
-        <span>&middot;</span>
-        <a href="/terms" className="hover:text-white/70 transition-colors">
-          Terms
-        </a>
+      {/* Quiet Editorial Bottom Bar */}
+      <footer className="ed-fade relative z-10 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.22em] text-[#8C8984]/70">
+        <span>&copy; {new Date().getFullYear()} DWB Studio</span>
+        <div className="flex items-center gap-5">
+          <a href="/privacy" className="hover:text-[#ECEBE8] transition-colors">
+            Privacy
+          </a>
+          <a href="/terms" className="hover:text-[#ECEBE8] transition-colors">
+            Terms
+          </a>
+        </div>
       </footer>
     </main>
   );
