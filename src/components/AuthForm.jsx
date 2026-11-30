@@ -1,30 +1,53 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import gsap from 'gsap';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import {
-  ShieldCheck,
-  ArrowRight,
-  RefreshCw,
+  ArrowUpRight,
   ArrowLeft,
+  RefreshCw,
   Eye,
   EyeOff,
-  Lock,
-  Mail,
-  User,
-  Sparkles,
   CheckCircle2,
   AlertCircle,
-  Layers,
-  Zap,
-  Shield,
+  ShieldCheck,
 } from 'lucide-react';
+
+const AuthWebGLCanvas = dynamic(() => import('@/components/AuthWebGLCanvas'), {
+  ssr: false,
+});
+
+function LiveTimecode() {
+  const [tc, setTc] = useState('01:00:00:00');
+
+  useEffect(() => {
+    let frame = 0;
+    const start = Date.now();
+    const id = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - start) / 1000);
+      frame = (frame + 1) % 24;
+      const hrs = String(1 + Math.floor(elapsed / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0');
+      const secs = String(elapsed % 60).padStart(2, '0');
+      const frms = String(frame).padStart(2, '0');
+      setTc(`${hrs}:${mins}:${secs}:${frms}`);
+    }, 42);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <span className="font-mono text-[10px] sm:text-[11px] tracking-[0.22em] text-white/50 tabular-nums">
+      REC <span className="inline-block w-1.5 h-1.5 rounded-full bg-rose-500 align-middle mx-1 animate-pulse" /> {tc}
+    </span>
+  );
+}
 
 export default function AuthForm({ mode }) {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' });
   const [message, setMessage] = useState('');
-  const [messageTone, setMessageTone] = useState('error'); // 'error' | 'success' | 'info'
+  const [messageTone, setMessageTone] = useState('error');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -35,10 +58,8 @@ export default function AuthForm({ mode }) {
   const [otpEmail, setOtpEmail] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
 
-  // Animation & Spotlight Refs
-  const containerRef = useRef(null);
-  const cardRef = useRef(null);
-  const spotlightRef = useRef(null);
+  const rootRef = useRef(null);
+  const magneticBtnRef = useRef(null);
 
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
 
@@ -70,7 +91,7 @@ export default function AuthForm({ mode }) {
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  // GSAP Entrance & Continuous Studio Ambient Animations
+  // GSAP Awwwards Masked Reveal & Architectural Hairline Animations
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -78,71 +99,79 @@ export default function AuthForm({ mode }) {
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
-        '.auth-card-shell',
-        { opacity: 0, y: 26, scale: 0.97 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.75, ease: 'power3.out' }
-      );
-
-      gsap.fromTo(
-        '.auth-stagger',
-        { opacity: 0, y: 16 },
+        '.aww-line-reveal',
+        { yPercent: 115, skewY: 3 },
         {
-          opacity: 1,
-          y: 0,
-          duration: 0.55,
-          stagger: 0.06,
-          delay: 0.12,
-          ease: 'power2.out',
+          yPercent: 0,
+          skewY: 0,
+          duration: 0.95,
+          stagger: 0.1,
+          ease: 'power4.out',
         }
       );
 
-      // Subtle floating node pulse on left studio visual
-      gsap.to('.studio-float-orb', {
-        y: -10,
-        duration: 3.2,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-        stagger: 0.4,
-      });
+      gsap.fromTo(
+        '.aww-rule',
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          duration: 1.0,
+          delay: 0.25,
+          ease: 'expo.out',
+          transformOrigin: 'left center',
+        }
+      );
 
-      // Live RGB waveform bar animation
-      gsap.to('.wave-bar', {
-        scaleY: () => 0.35 + Math.random() * 0.65,
-        duration: 0.7,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-        stagger: { each: 0.08, from: 'random' },
-      });
-    }, containerRef);
+      gsap.fromTo(
+        '.aww-fade',
+        { opacity: 0, y: 18 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.7,
+          stagger: 0.06,
+          delay: 0.2,
+          ease: 'power3.out',
+        }
+      );
+    }, rootRef);
 
     return () => ctx.revert();
   }, [mode, is2FAStep]);
 
-  // Smooth Cursor Spotlight Tracking (0 React re-renders)
+  // Magnetic Button Physics
   useEffect(() => {
-    const el = containerRef.current;
-    const spot = spotlightRef.current;
-    if (!el || !spot) return;
+    const btn = magneticBtnRef.current;
+    if (!btn) return;
 
-    let rafId = null;
     const onMove = (e) => {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        const rect = el.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        spot.style.background = `radial-gradient(620px circle at ${x}px ${y}px, rgba(59, 130, 246, 0.14), rgba(14, 165, 233, 0.05) 40%, transparent 70%)`;
+      const rect = btn.getBoundingClientRect();
+      const dx = e.clientX - (rect.left + rect.width / 2);
+      const dy = e.clientY - (rect.top + rect.height / 2);
+      gsap.to(btn, {
+        x: dx * 0.14,
+        y: dy * 0.2,
+        duration: 0.35,
+        ease: 'power2.out',
       });
     };
 
-    el.addEventListener('pointermove', onMove, { passive: true });
-    return () => {
-      el.removeEventListener('pointermove', onMove);
-      if (rafId) cancelAnimationFrame(rafId);
+    const onLeave = () => {
+      gsap.to(btn, {
+        x: 0,
+        y: 0,
+        duration: 0.55,
+        ease: 'elastic.out(1, 0.45)',
+      });
     };
-  }, []);
+
+    btn.addEventListener('pointermove', onMove);
+    btn.addEventListener('pointerleave', onLeave);
+    return () => {
+      btn.removeEventListener('pointermove', onMove);
+      btn.removeEventListener('pointerleave', onLeave);
+    };
+  }, [mode, is2FAStep]);
 
   const triggerSendOtp = async () => {
     try {
@@ -251,18 +280,15 @@ export default function AuthForm({ mode }) {
         window.location.href = target;
       } else {
         setMessageTone('success');
-        setMessage('Password reset link sent! Please check your email.');
+        setMessage('Recovery link sent. Check your inbox.');
       }
     } catch {
       setMessageTone('error');
-      setMessage('Authentication failed. Please check your credentials or network.');
+      setMessage('Authentication failed. Please check your credentials.');
     } finally {
       if (!is2FAStep) setBusy(false);
     }
   };
-
-  const inputBase =
-    'w-full rounded-xl border border-white/[0.1] bg-white/[0.03] pl-11 pr-4 py-3.5 text-sm text-white placeholder-white/30 outline-none transition-all duration-300 focus:border-blue-400/70 focus:bg-white/[0.06] focus:shadow-[0_0_24px_rgba(59,130,246,0.18)] hover:border-white/20';
 
   const renderMessage = () => {
     if (!message) return null;
@@ -270,439 +296,342 @@ export default function AuthForm({ mode }) {
     const isInfo = messageTone === 'info';
     return (
       <div
-        className={`mt-4 flex items-start gap-2.5 rounded-xl border p-3 text-xs leading-relaxed ${
+        className={`mt-5 flex items-start gap-2.5 border-l-2 pl-3 py-1 text-xs leading-relaxed ${
           isSuccess
-            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+            ? 'border-emerald-400 text-emerald-300'
             : isInfo
-            ? 'border-blue-500/30 bg-blue-500/10 text-blue-300'
-            : 'border-amber-500/30 bg-amber-500/10 text-amber-200'
+            ? 'border-sky-400 text-sky-300'
+            : 'border-amber-400 text-amber-300'
         }`}
       >
         {isSuccess ? (
           <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
         ) : (
-          <AlertCircle className={`w-4 h-4 shrink-0 mt-0.5 ${isInfo ? 'text-blue-400' : 'text-amber-400'}`} />
+          <AlertCircle className={`w-4 h-4 shrink-0 mt-0.5 ${isInfo ? 'text-sky-400' : 'text-amber-400'}`} />
         )}
         <span>{message}</span>
       </div>
     );
   };
 
+  const headlineTop = is2FAStep
+    ? 'VERIFY'
+    : mode === 'login'
+    ? 'ENTER'
+    : mode === 'signup'
+    ? 'CREATE'
+    : 'RECOVER';
+
+  const headlineBottom = is2FAStep
+    ? 'IDENTITY.'
+    : mode === 'login'
+    ? 'THE STUDIO.'
+    : mode === 'signup'
+    ? 'ACCESS.'
+    : 'KEY.';
+
   return (
     <main
-      ref={containerRef}
-      className="relative min-h-screen w-full overflow-hidden bg-[#03050a] text-white flex items-center justify-center px-4 py-12 sm:px-6 lg:px-8 selection:bg-blue-500/30"
+      ref={rootRef}
+      className="relative min-h-screen w-full overflow-hidden bg-[#03050a] text-white flex flex-col justify-between selection:bg-white selection:text-black"
     >
-      {/* Interactive Cursor Spotlight */}
-      <div
-        ref={spotlightRef}
-        className="pointer-events-none absolute inset-0 transition-opacity duration-500"
-        style={{
-          background:
-            'radial-gradient(620px circle at 50% 45%, rgba(59, 130, 246, 0.12), rgba(14, 165, 233, 0.04) 40%, transparent 70%)',
-        }}
-      />
+      {/* Full-Viewport Interactive Three.js GLSL Liquid-Chrome Shader */}
+      <AuthWebGLCanvas />
 
-      {/* Ambient Animated Aurora Orbs */}
-      <div className="pointer-events-none absolute -top-36 -left-36 h-[460px] w-[460px] rounded-full bg-blue-600/15 blur-[130px] animate-pulse" />
-      <div
-        className="pointer-events-none absolute -bottom-40 -right-36 h-[480px] w-[480px] rounded-full bg-cyan-500/12 blur-[140px] animate-pulse"
-        style={{ animationDelay: '1.5s' }}
-      />
-
-      {/* Subtle Perspective Studio Grid */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.16]"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-          maskImage: 'radial-gradient(ellipse 75% 65% at 50% 50%, black 35%, transparent 100%)',
-          WebkitMaskImage: 'radial-gradient(ellipse 75% 65% at 50% 50%, black 35%, transparent 100%)',
-        }}
-      />
-
-      {/* Top Status Pill */}
-      <div className="fixed top-5 left-5 sm:top-7 sm:left-8 z-30 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#080c16]/80 px-4 py-2 text-xs font-medium text-white/75 backdrop-blur-xl">
-        <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse" />
-        <span>Private Studio Access</span>
+      {/* Architectural Viewfinder Frame Lines */}
+      <div className="pointer-events-none fixed inset-4 sm:inset-7 z-10 border border-white/[0.07]">
+        <span className="absolute -top-[5px] -left-[5px] text-[10px] font-mono text-white/30 leading-none">+</span>
+        <span className="absolute -top-[5px] -right-[5px] text-[10px] font-mono text-white/30 leading-none">+</span>
+        <span className="absolute -bottom-[5px] -left-[5px] text-[10px] font-mono text-white/30 leading-none">+</span>
+        <span className="absolute -bottom-[5px] -right-[5px] text-[10px] font-mono text-white/30 leading-none">+</span>
       </div>
 
-      {/* 2FA Verification View */}
-      {is2FAStep ? (
-        <div
-          ref={cardRef}
-          className="auth-card-shell relative z-10 w-full max-w-md rounded-3xl border border-white/[0.12] bg-[#080c16]/85 p-7 sm:p-9 shadow-[0_25px_90px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
-        >
-          <div className="absolute inset-x-10 top-0 h-[1px] bg-gradient-to-r from-transparent via-blue-400/60 to-transparent" />
-
-          <div className="auth-stagger flex items-center gap-2.5 mb-4">
-            <div className="p-2.5 rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/30 shadow-[0_0_20px_rgba(59,130,246,0.25)]">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-blue-300">
-              Two-Factor Security
-            </span>
-          </div>
-
-          <h1 className="auth-stagger text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">
-            Verify Admin Access
-          </h1>
-          <p className="auth-stagger text-xs text-white/60 mb-6 leading-relaxed">
-            A 6-digit one-time security code was sent to <strong className="text-white">{otpEmail}</strong>. Enter it below to unlock the studio console:
-          </p>
-
-          <form onSubmit={handleVerify2FA} className="auth-stagger space-y-4">
-            <input
-              type="text"
-              required
-              maxLength={6}
-              autoFocus
-              value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="••••••"
-              className="w-full rounded-2xl border border-blue-400/40 bg-black/60 px-4 py-4 text-center font-mono text-2xl font-bold tracking-[0.45em] text-blue-300 placeholder-white/20 outline-none focus:border-blue-400 focus:shadow-[0_0_28px_rgba(59,130,246,0.3)] transition-all"
-            />
-
-            <button
-              type="submit"
-              disabled={busy || otpCode.length !== 6}
-              className="group relative w-full overflow-hidden inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 px-4 py-3.5 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(37,99,235,0.35)] disabled:opacity-50 transition-all"
-            >
-              {busy ? (
-                <>
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Verifying code…</span>
-                </>
-              ) : (
-                <>
-                  <span>Verify & Enter Console</span>
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                </>
-              )}
-            </button>
-          </form>
-
-          {renderMessage()}
-
-          <div className="auth-stagger mt-6 pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs">
-            <button
-              type="button"
-              disabled={resendCooldown > 0}
-              onClick={triggerSendOtp}
-              className="text-white/60 hover:text-white disabled:opacity-40 flex items-center gap-1.5 transition-colors font-mono text-[11px]"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${resendCooldown > 0 ? 'animate-spin' : ''}`} />
-              <span>{resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCancel2FA}
-              className="text-white/45 hover:text-white text-[11px] transition-colors"
-            >
-              Switch Account
-            </button>
-          </div>
+      {/* Top Editorial Header */}
+      <header className="relative z-20 flex items-center justify-between px-8 sm:px-14 pt-8 sm:pt-12">
+        <div className="aww-fade flex items-center gap-3">
+          <span className="w-2 h-2 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.8)]" />
+          <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-white/90 font-medium">
+            DavinciWaleBhaiya<sup className="text-[8px] ml-0.5 text-white/50">®</sup>
+          </span>
         </div>
-      ) : (
-        /* Luxury Split Studio Auth Shell */
-        <div
-          ref={cardRef}
-          className="auth-card-shell relative z-10 w-full max-w-5xl rounded-[28px] border border-white/[0.1] bg-[#070b14]/80 shadow-[0_30px_110px_rgba(0,0,0,0.9)] backdrop-blur-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12"
-        >
-          {/* Top Edge Specular Highlight */}
-          <div className="pointer-events-none absolute inset-x-16 top-0 h-[1px] bg-gradient-to-r from-transparent via-blue-400/50 to-transparent z-20" />
 
-          {/* LEFT PANEL: Animated Colorist Studio Showcase */}
-          <div className="hidden lg:flex lg:col-span-6 relative flex-col justify-between p-10 bg-gradient-to-br from-[#0b1326] via-[#070c18] to-[#04070f] border-r border-white/[0.07] overflow-hidden">
-            {/* Inner Glows */}
-            <div className="studio-float-orb pointer-events-none -top-12 -right-12 absolute h-56 w-56 rounded-full bg-blue-500/20 blur-[70px]" />
-            <div className="studio-float-orb pointer-events-none bottom-10 -left-10 absolute h-48 w-48 rounded-full bg-cyan-400/15 blur-[70px]" />
+        <LiveTimecode />
+      </header>
 
-            {/* Brand Header */}
-            <div className="auth-stagger relative z-10">
-              <div className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 backdrop-blur-md">
-                <span className="h-2 w-2 rounded-full bg-blue-400 shadow-[0_0_10px_#60a5fa]" />
-                <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-blue-200">
-                  DavinciWaleBhaiya Studio
-                </span>
-              </div>
-
-              <h2 className="mt-7 text-3xl xl:text-4xl font-bold tracking-tight leading-[1.15] text-white">
-                Precision tools for{' '}
-                <span className="bg-gradient-to-r from-blue-400 via-cyan-300 to-sky-400 bg-clip-text text-transparent">
-                  working colorists & editors.
-                </span>
-              </h2>
-              <p className="mt-3 text-sm text-white/55 leading-relaxed max-w-md">
-                Access your perpetual licenses, instant cloud zip packages, and verified community creator reviews in one unified workspace.
-              </p>
-            </div>
-
-            {/* Animated DaVinci Resolve Node & RGB Waveform Preview */}
-            <div className="auth-stagger relative z-10 my-8 rounded-2xl border border-white/[0.09] bg-[#04070e]/90 p-5 shadow-inner">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-                  <span className="ml-2 font-mono text-[10px] text-white/40 uppercase tracking-widest">
-                    Resolve.ColorEngine // Live
-                  </span>
-                </div>
-                <span className="font-mono text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-                  ACEScct
-                </span>
-              </div>
-
-              {/* Animated Node Pipeline */}
-              <div className="flex items-center justify-between gap-2 py-2">
-                <div className="flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-center">
-                  <div className="text-[9px] font-mono text-white/40 uppercase">Node 01</div>
-                  <div className="text-[11px] font-semibold text-blue-300 mt-0.5">CST In</div>
-                </div>
-                <div className="h-[1px] w-6 bg-gradient-to-r from-blue-500/60 to-cyan-400/60 shrink-0" />
-                <div className="flex-1 rounded-xl border border-blue-400/35 bg-blue-500/10 px-3 py-2.5 text-center shadow-[0_0_20px_rgba(59,130,246,0.18)]">
-                  <div className="text-[9px] font-mono text-blue-300/70 uppercase">Node 02</div>
-                  <div className="text-[11px] font-semibold text-white mt-0.5">Halation</div>
-                </div>
-                <div className="h-[1px] w-6 bg-gradient-to-r from-cyan-400/60 to-emerald-400/60 shrink-0" />
-                <div className="flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-center">
-                  <div className="text-[9px] font-mono text-white/40 uppercase">Node 03</div>
-                  <div className="text-[11px] font-semibold text-emerald-300 mt-0.5">Rec.709</div>
-                </div>
-              </div>
-
-              {/* Animated RGB Scope Bars */}
-              <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-end justify-between gap-1 h-11 px-1">
-                {Array.from({ length: 24 }).map((_, i) => {
-                  const color =
-                    i % 3 === 0
-                      ? 'bg-blue-400/75'
-                      : i % 3 === 1
-                      ? 'bg-cyan-300/70'
-                      : 'bg-indigo-400/70';
-                  return (
-                    <div
-                      key={i}
-                      className={`wave-bar w-full rounded-t-sm origin-bottom ${color}`}
-                      style={{ height: `${35 + ((i * 19) % 65)}%` }}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Trust Highlights */}
-            <div className="auth-stagger relative z-10 grid grid-cols-3 gap-3 pt-2">
-              <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
-                <Zap className="w-4 h-4 text-blue-400 mb-1.5" />
-                <div className="text-[11px] font-semibold text-white">Instant Access</div>
-                <div className="text-[10px] text-white/45 mt-0.5">Direct R2 cloud links</div>
-              </div>
-              <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
-                <Layers className="w-4 h-4 text-cyan-400 mb-1.5" />
-                <div className="text-[11px] font-semibold text-white">My Library</div>
-                <div className="text-[10px] text-white/45 mt-0.5">Re-download anytime</div>
-              </div>
-              <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
-                <Shield className="w-4 h-4 text-emerald-400 mb-1.5" />
-                <div className="text-[11px] font-semibold text-white">Verified</div>
-                <div className="text-[10px] text-white/45 mt-0.5">Encrypted sessions</div>
-              </div>
-            </div>
+      {/* Main Asymmetric Editorial Composition */}
+      <section className="relative z-20 w-full max-w-[1380px] mx-auto px-8 sm:px-14 py-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-end">
+        {/* LEFT: Massive Kinetic Display Typography */}
+        <div className="lg:col-span-7 space-y-6">
+          <div className="aww-fade flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-sky-300/80">
+            <span>00 // POST-PRODUCTION VAULT</span>
+            <span className="h-[1px] w-8 bg-white/20" />
+            <span className="text-white/40">ACEScct</span>
           </div>
 
-          {/* RIGHT PANEL: Interactive Form */}
-          <div className="lg:col-span-6 p-7 sm:p-10 lg:p-12 flex flex-col justify-center bg-[#060911]/90">
-            {/* Mobile Brand Badge */}
-            <div className="auth-stagger flex items-center justify-between mb-6 lg:hidden">
-              <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-blue-300">
-                <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_8px_#3b82f6]" />
-                DavinciWaleBhaiya
+          <h1 className="font-sans font-bold uppercase tracking-[-0.045em] leading-[0.88] text-[clamp(3.1rem,7.2vw,6.8rem)] text-white">
+            <span className="block overflow-hidden pb-1">
+              <span className="aww-line-reveal block">{headlineTop}</span>
+            </span>
+            <span className="block overflow-hidden pb-2">
+              <span className="aww-line-reveal block bg-gradient-to-r from-white via-white to-sky-300/80 bg-clip-text text-transparent">
+                {headlineBottom}
               </span>
-            </div>
+            </span>
+          </h1>
 
-            {/* Mode Switcher Pill (Login / Signup) */}
-            {mode !== 'forgot' && (
-              <div className="auth-stagger mb-7 inline-grid grid-cols-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-1">
-                <a
-                  href="/login"
-                  className={`rounded-xl py-2.5 text-center text-xs font-semibold transition-all duration-300 ${
-                    mode === 'login'
-                      ? 'bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-[0_4px_18px_rgba(37,99,235,0.4)]'
-                      : 'text-white/55 hover:text-white'
-                  }`}
-                >
-                  Sign In
-                </a>
-                <a
-                  href="/signup"
-                  className={`rounded-xl py-2.5 text-center text-xs font-semibold transition-all duration-300 ${
-                    mode === 'signup'
-                      ? 'bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-[0_4px_18px_rgba(37,99,235,0.4)]'
-                      : 'text-white/55 hover:text-white'
-                  }`}
-                >
-                  Create Account
-                </a>
+          <div className="aww-rule h-[1px] w-full max-w-xl bg-gradient-to-r from-white/40 via-white/15 to-transparent" />
+
+          <p className="aww-fade max-w-md text-xs sm:text-sm text-white/55 font-light leading-relaxed tracking-wide">
+            Color science tools, Fusion compositions, and perpetual studio licenses built for working colorists and editors.
+          </p>
+        </div>
+
+        {/* RIGHT: Razor-Sharp Minimalist Architectural Form */}
+        <div className="lg:col-span-5 w-full max-w-md lg:ml-auto">
+          {is2FAStep ? (
+            <div className="aww-fade space-y-6">
+              <div className="flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.26em] text-sky-300">
+                <ShieldCheck className="w-4 h-4 text-sky-400" />
+                <span>Admin Two-Factor Clearance</span>
               </div>
-            )}
 
-            <div className="auth-stagger mb-7">
-              <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-blue-300/75 flex items-center gap-1.5">
-                <Sparkles className="w-3 h-3 text-blue-400" />
-                <span>
-                  {mode === 'login'
-                    ? 'Member Portal'
-                    : mode === 'signup'
-                    ? 'Join The Studio'
-                    : 'Account Recovery'}
-                </span>
+              <p className="text-xs text-white/60 leading-relaxed">
+                Enter the 6-digit security key dispatched to <span className="text-white font-medium">{otpEmail}</span>.
               </p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">
-                {mode === 'login'
-                  ? 'Welcome back'
-                  : mode === 'signup'
-                  ? 'Create your account'
-                  : 'Reset password'}
-              </h1>
-              <p className="mt-1.5 text-xs text-white/50">
-                {mode === 'login'
-                  ? 'Sign in to access your purchased tools, downloads, and verified reviews.'
-                  : mode === 'signup'
-                  ? 'Unlock your personal library and verified creator community access.'
-                  : 'Enter your registered email and we will send you a secure recovery link.'}
-              </p>
-            </div>
 
-            <form onSubmit={submit} className="space-y-4">
-              {mode === 'signup' && (
-                <div className="auth-stagger relative group">
-                  <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35 transition-colors group-focus-within:text-blue-400" />
+              <form onSubmit={handleVerify2FA} className="space-y-6">
+                <div className="relative group">
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.24em] text-white/40 mb-2">
+                    01 // SECURITY CODE
+                  </label>
                   <input
+                    type="text"
                     required
-                    className={inputBase}
-                    placeholder="Full name"
-                    value={form.name}
-                    onChange={(e) => set('name', e.target.value)}
+                    maxLength={6}
+                    autoFocus
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="000000"
+                    className="w-full bg-transparent border-b border-white/20 py-3 font-mono text-3xl font-bold tracking-[0.5em] text-white placeholder-white/15 outline-none transition-colors focus:border-white"
                   />
                 </div>
-              )}
 
-              <div className="auth-stagger relative group">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35 transition-colors group-focus-within:text-blue-400" />
-                <input
-                  required
-                  type="email"
-                  className={inputBase}
-                  placeholder="Email address"
-                  value={form.email}
-                  onChange={(e) => set('email', e.target.value)}
-                />
+                <button
+                  ref={magneticBtnRef}
+                  type="submit"
+                  disabled={busy || otpCode.length !== 6}
+                  className="group relative w-full rounded-full bg-white text-black px-6 py-4 text-xs font-mono font-bold uppercase tracking-[0.22em] transition-all hover:bg-sky-300 disabled:opacity-40 flex items-center justify-between"
+                >
+                  <span>{busy ? 'VERIFYING...' : 'UNLOCK CONSOLE'}</span>
+                  {busy ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  )}
+                </button>
+              </form>
+
+              {renderMessage()}
+
+              <div className="pt-4 border-t border-white/10 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em]">
+                <button
+                  type="button"
+                  disabled={resendCooldown > 0}
+                  onClick={triggerSendOtp}
+                  className="text-white/55 hover:text-white disabled:opacity-35 transition-colors"
+                >
+                  {resendCooldown > 0 ? `RESEND IN ${resendCooldown}S` : 'RESEND CODE'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancel2FA}
+                  className="text-white/40 hover:text-white transition-colors"
+                >
+                  SWITCH ACCOUNT
+                </button>
               </div>
-
+            </div>
+          ) : (
+            <div className="aww-fade">
+              {/* Architectural Mode Switcher */}
               {mode !== 'forgot' && (
-                <div className="auth-stagger relative group">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35 transition-colors group-focus-within:text-blue-400" />
-                  <input
-                    required
-                    minLength={8}
-                    type={showPassword ? 'text' : 'password'}
-                    className={`${inputBase} pr-11`}
-                    placeholder="Password (min. 8 characters)"
-                    value={form.password}
-                    onChange={(e) => set('password', e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/35 hover:text-white/80 transition-colors"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              )}
-
-              {mode === 'signup' && (
-                <div className="auth-stagger relative group">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35 transition-colors group-focus-within:text-blue-400" />
-                  <input
-                    required
-                    minLength={8}
-                    type={showConfirm ? 'text' : 'password'}
-                    className={`${inputBase} pr-11`}
-                    placeholder="Confirm password"
-                    value={form.confirm}
-                    onChange={(e) => set('confirm', e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirm((prev) => !prev)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/35 hover:text-white/80 transition-colors"
-                    aria-label={showConfirm ? 'Hide password' : 'Show password'}
-                  >
-                    {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              )}
-
-              {mode === 'login' && (
-                <div className="auth-stagger flex justify-end">
+                <div className="flex items-center gap-6 mb-8 border-b border-white/10 pb-3 font-mono text-[11px] uppercase tracking-[0.22em]">
                   <a
-                    href="/forgot-password"
-                    className="text-xs text-white/45 hover:text-blue-300 transition-colors"
+                    href="/login"
+                    className={`relative pb-3 -mb-[13px] transition-colors ${
+                      mode === 'login'
+                        ? 'text-white border-b border-white'
+                        : 'text-white/40 hover:text-white/80'
+                    }`}
                   >
-                    Forgot password?
+                    01 / Sign In
+                  </a>
+                  <a
+                    href="/signup"
+                    className={`relative pb-3 -mb-[13px] transition-colors ${
+                      mode === 'signup'
+                        ? 'text-white border-b border-white'
+                        : 'text-white/40 hover:text-white/80'
+                    }`}
+                  >
+                    02 / Create Account
                   </a>
                 </div>
               )}
 
-              <div className="auth-stagger pt-1">
-                <button
-                  disabled={busy}
-                  className="group relative w-full overflow-hidden rounded-xl bg-white px-5 py-3.5 text-sm font-semibold text-black shadow-[0_10px_30px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-blue-50 hover:shadow-[0_12px_35px_rgba(59,130,246,0.28)] active:scale-[0.99] disabled:opacity-50"
-                >
-                  {/* Hover Shimmer Sweep */}
-                  <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-blue-400/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-                  <span className="relative inline-flex items-center justify-center gap-2">
+              <form onSubmit={submit} className="space-y-6">
+                {mode === 'signup' && (
+                  <div className="relative group">
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.24em] text-white/40 group-focus-within:text-sky-300 transition-colors">
+                      01 // FULL NAME
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      value={form.name}
+                      onChange={(e) => set('name', e.target.value)}
+                      placeholder="Your name"
+                      className="w-full bg-transparent border-b border-white/20 py-3 text-sm sm:text-base text-white placeholder-white/20 outline-none transition-colors focus:border-white"
+                    />
+                    <span className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] w-0 bg-sky-400 transition-all duration-500 group-focus-within:w-full" />
+                  </div>
+                )}
+
+                <div className="relative group">
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.24em] text-white/40 group-focus-within:text-sky-300 transition-colors">
+                    {mode === 'signup' ? '02 // EMAIL ADDRESS' : '01 // EMAIL ADDRESS'}
+                  </label>
+                  <input
+                    required
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => set('email', e.target.value)}
+                    placeholder="name@studio.com"
+                    className="w-full bg-transparent border-b border-white/20 py-3 text-sm sm:text-base text-white placeholder-white/20 outline-none transition-colors focus:border-white"
+                  />
+                  <span className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] w-0 bg-sky-400 transition-all duration-500 group-focus-within:w-full" />
+                </div>
+
+                {mode !== 'forgot' && (
+                  <div className="relative group">
+                    <div className="flex items-center justify-between">
+                      <label className="block font-mono text-[10px] uppercase tracking-[0.24em] text-white/40 group-focus-within:text-sky-300 transition-colors">
+                        {mode === 'signup' ? '03 // PASSWORD' : '02 // PASSWORD'}
+                      </label>
+                      {mode === 'login' && (
+                        <a
+                          href="/forgot-password"
+                          className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/40 hover:text-sky-300 transition-colors"
+                        >
+                          Forgot?
+                        </a>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        required
+                        minLength={8}
+                        type={showPassword ? 'text' : 'password'}
+                        value={form.password}
+                        onChange={(e) => set('password', e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full bg-transparent border-b border-white/20 py-3 pr-9 text-sm sm:text-base text-white placeholder-white/20 outline-none transition-colors focus:border-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-white/35 hover:text-white transition-colors"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                    <span className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] w-0 bg-sky-400 transition-all duration-500 group-focus-within:w-full" />
+                  </div>
+                )}
+
+                {mode === 'signup' && (
+                  <div className="relative group">
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.24em] text-white/40 group-focus-within:text-sky-300 transition-colors">
+                      04 // CONFIRM PASSWORD
+                    </label>
+                    <div className="relative">
+                      <input
+                        required
+                        minLength={8}
+                        type={showConfirm ? 'text' : 'password'}
+                        value={form.confirm}
+                        onChange={(e) => set('confirm', e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full bg-transparent border-b border-white/20 py-3 pr-9 text-sm sm:text-base text-white placeholder-white/20 outline-none transition-colors focus:border-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirm((prev) => !prev)}
+                        className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-white/35 hover:text-white transition-colors"
+                        aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                      >
+                        {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                    <span className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] w-0 bg-sky-400 transition-all duration-500 group-focus-within:w-full" />
+                  </div>
+                )}
+
+                <div className="pt-4">
+                  <button
+                    ref={magneticBtnRef}
+                    disabled={busy}
+                    className="group relative w-full rounded-full bg-white text-black px-7 py-4 text-xs font-mono font-bold uppercase tracking-[0.24em] transition-colors duration-300 hover:bg-sky-300 disabled:opacity-45 flex items-center justify-between shadow-[0_14px_45px_rgba(0,0,0,0.65)]"
+                  >
+                    <span>
+                      {busy
+                        ? 'AUTHENTICATING...'
+                        : mode === 'login'
+                        ? 'ENTER STUDIO'
+                        : mode === 'signup'
+                        ? 'CREATE ACCOUNT'
+                        : 'SEND RECOVERY LINK'}
+                    </span>
                     {busy ? (
-                      <>
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                        <span>Authenticating…</span>
-                      </>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
                     ) : (
-                      <>
-                        <span>
-                          {mode === 'login'
-                            ? 'Sign In to Studio'
-                            : mode === 'signup'
-                            ? 'Create Account'
-                            : 'Send Reset Link'}
-                        </span>
-                        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                      </>
+                      <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     )}
-                  </span>
-                </button>
-              </div>
-            </form>
+                  </button>
+                </div>
+              </form>
 
-            {renderMessage()}
+              {renderMessage()}
 
-            {mode === 'forgot' && (
-              <div className="auth-stagger mt-6 text-center text-xs text-white/50">
-                <a className="inline-flex items-center gap-1.5 hover:text-white transition-colors" href="/login">
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Back to Sign In</span>
-                </a>
-              </div>
-            )}
-          </div>
+              {mode === 'forgot' && (
+                <div className="mt-6">
+                  <a
+                    href="/login"
+                    className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-white/50 hover:text-white transition-colors"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back to Sign In</span>
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-      )}
+      </section>
+
+      {/* Bottom Studio Registration Footer */}
+      <footer className="relative z-20 flex flex-wrap items-center justify-between gap-4 px-8 sm:px-14 pb-8 sm:pb-12 font-mono text-[10px] uppercase tracking-[0.24em] text-white/35">
+        <span>MEMBERS ONLY // ENCRYPTED SESSION</span>
+        <div className="flex items-center gap-5">
+          <a href="/privacy" className="hover:text-white/80 transition-colors">
+            Privacy
+          </a>
+          <a href="/terms" className="hover:text-white/80 transition-colors">
+            Terms
+          </a>
+        </div>
+      </footer>
     </main>
   );
 }
