@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ArrowUpRight, Menu, X, User } from 'lucide-react';
+import { ArrowUpRight, X, User } from 'lucide-react';
 
 export default function Navbar({ onOpenSearch }) {
   const [scrolled, setScrolled] = useState(false);
@@ -15,6 +15,15 @@ export default function Navbar({ onOpenSearch }) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Prevent background scroll when full-screen mobile drawer is open
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.style.overflow = mobileMenuOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileMenuOpen]);
+
   const navLinks = [
     { name: 'Featured', href: '/#featured' },
     { name: 'Catalogue', href: '/#catalogue' },
@@ -25,105 +34,156 @@ export default function Navbar({ onOpenSearch }) {
     { name: 'Free Assets', href: '/#free-assets' },
   ];
 
+  const mobileLinks = [
+    { name: 'Featured', href: '/#featured', num: '01' },
+    { name: 'Catalogue', href: '/#catalogue', num: '02' },
+    { name: 'Free Assets', href: '/#free-assets', num: '03', highlight: true },
+    { name: 'Tools', href: '/#tools', num: '04' },
+    { name: 'Content', href: '/#content', num: '05' },
+    { name: 'Studio', href: '/studio', num: '06' },
+    { name: 'Reviews', href: '/#reviews', num: '07' },
+  ];
+
   return (
-    <header className="fixed top-0 left-0 right-0 z-[1000] px-4 sm:px-6 lg:px-8 pt-4 transition-all duration-300">
-      <div
-        className={`max-w-7xl mx-auto rounded-full transition-all duration-500 border ${
-          scrolled
-            ? 'bg-[#0a0d14]/80 backdrop-blur-xl border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.6)] py-3 px-5 sm:px-6'
-            : 'bg-black/30 backdrop-blur-md border-white/[0.05] py-3.5 px-5 sm:px-7'
-        } flex items-center justify-between`}
-      >
-        {/* Brand */}
-        <a href="/" className="flex items-center space-x-2.5 group shrink-0">
-          <div className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_12px_#3b82f6] group-hover:scale-125 transition-transform" />
-          <span className="font-semibold text-sm sm:text-base tracking-tight text-white flex items-center">
-            DavinciWaleBhaiya
-          </span>
-        </a>
-
-        {/* Desktop Navigation */}
-        <nav className="hidden lg:flex items-center space-x-1">
-          {navLinks.map((link) => (
-            <a
-              key={link.name}
-              href={link.href}
-              className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${
-                link.name === 'Free Assets'
-                  ? 'text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10'
-                  : 'text-white/70 hover:text-white hover:bg-white/[0.04]'
-              }`}
-            >
-              {link.name}
-            </a>
-          ))}
-        </nav>
-
-        {/* Right Actions */}
-        <div className="flex items-center space-x-2 sm:space-x-3">
-          {/* Mobile-prioritized Free Assets Button (replaces Work With Us on phone viewports) */}
-          <a
-            href="/#free-assets"
-            className="inline-flex lg:hidden items-center space-x-1.5 text-xs font-mono font-medium text-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 px-3 py-1.5 rounded-full transition-all shadow-sm"
-          >
-            <span>Free Assets</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+    <>
+      <header className="fixed top-0 left-0 right-0 z-[1000] px-4 sm:px-6 lg:px-8 pt-3.5 sm:pt-4 transition-all duration-300">
+        <div
+          className={`max-w-7xl mx-auto rounded-full transition-all duration-500 border ${
+            scrolled
+              ? 'bg-[#0a0d14]/85 backdrop-blur-xl border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.6)] py-2.5 lg:py-3 px-4 sm:px-6'
+              : 'bg-black/40 backdrop-blur-md border-white/[0.06] py-2.5 lg:py-3.5 px-4 sm:px-7'
+          } flex items-center justify-between`}
+        >
+          {/* Brand */}
+          <a href="/" className="flex items-center space-x-2.5 group shrink-0">
+            <div className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_12px_#3b82f6] group-hover:scale-125 transition-transform" />
+            <span className="font-semibold text-[13.5px] sm:text-base tracking-tight text-white flex items-center">
+              DavinciWaleBhaiya
+            </span>
           </a>
 
-          {/* Desktop Work With Us CTA Button */}
-          <a
-            href="/#studio"
-            className="hidden lg:inline-flex items-center space-x-1 text-xs font-medium text-black bg-white hover:bg-white/90 px-4 py-1.5 rounded-full transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)] hover:shadow-[0_0_25px_rgba(255,255,255,0.3)] shrink-0"
-          >
-            <span>Work With Us</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </a>
-
-          {/* Account / Library Button */}
-          <a
-            href="/account"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 px-3 py-1.5 rounded-full transition-all shrink-0"
-            title="My Library & Account"
-          >
-            <User className="w-3.5 h-3.5 text-blue-400" />
-            <span className="hidden sm:inline">Account</span>
-          </a>
-
-          {/* Mobile hamburger */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-1.5 text-white/80 hover:text-white rounded-lg bg-white/[0.05]"
-            aria-label="Toggle Menu"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden mt-2 max-w-7xl mx-auto bg-[#0a0d14]/95 backdrop-blur-2xl border border-white/[0.08] rounded-2xl p-4 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200">
-          <nav className="flex flex-col space-y-1">
+          {/* Desktop Navigation */}
+          <nav className="hidden lg:flex items-center space-x-1">
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`px-4 py-2.5 text-sm font-medium rounded-xl transition-colors flex items-center justify-between ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${
                   link.name === 'Free Assets'
-                    ? 'text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 font-semibold'
-                    : 'text-white/80 hover:text-white hover:bg-white/[0.06]'
+                    ? 'text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10'
+                    : 'text-white/70 hover:text-white hover:bg-white/[0.04]'
                 }`}
               >
-                <span>{link.name}</span>
-                {link.name === 'Free Assets' && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                )}
+                {link.name}
               </a>
             ))}
           </nav>
+
+          {/* Right Actions */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Desktop Work With Us CTA Button */}
+            <a
+              href="/#studio"
+              className="hidden lg:inline-flex items-center space-x-1 text-xs font-medium text-black bg-white hover:bg-white/90 px-4 py-1.5 rounded-full transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)] hover:shadow-[0_0_25px_rgba(255,255,255,0.3)] shrink-0"
+            >
+              <span>Work With Us</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+
+            {/* Account / Library Button */}
+            <a
+              href="/account"
+              className="inline-flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 text-xs font-medium text-white/80 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 rounded-full transition-all shrink-0"
+              title="My Library & Account"
+              aria-label="My Account"
+            >
+              <User className="w-3.5 h-3.5 text-blue-400" />
+              <span className="hidden sm:inline">Account</span>
+            </a>
+
+            {/* Mobile Minimal 2-Line Menu Pill Button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden w-8 h-8 rounded-full bg-white text-black flex flex-col items-center justify-center gap-[3.5px] shadow-sm active:scale-95 transition-transform"
+              aria-label="Open Menu"
+            >
+              <span className="w-3.5 h-[1.5px] bg-black rounded-full" />
+              <span className="w-2.5 h-[1.5px] bg-black rounded-full self-start ml-[9px]" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Design 01: Full-Screen Luxury Editorial Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-[1100] bg-[#04060c]/98 backdrop-blur-2xl flex flex-col justify-between px-6 pt-6 pb-8 overflow-y-auto animate-in fade-in duration-200">
+          {/* Top Header */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <span className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_10px_#3b82f6]" />
+              <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-white/45">
+                Navigation
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-9 h-9 rounded-full border border-white/15 bg-white/[0.06] text-white flex items-center justify-center hover:bg-white/15 transition-colors"
+              aria-label="Close Menu"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Numbered Editorial Links */}
+          <nav className="my-auto py-8 divide-y divide-white/[0.08] border-t border-b border-white/[0.08]">
+            {mobileLinks.map((link) => (
+              <a
+                key={link.name}
+                href={link.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`py-4 flex items-center justify-between group transition-colors ${
+                  link.highlight
+                    ? 'text-emerald-400'
+                    : 'text-white/90 hover:text-white'
+                }`}
+              >
+                <span className="text-2xl font-semibold tracking-tight flex items-center gap-2.5">
+                  <span>{link.name}</span>
+                  {link.highlight && (
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  )}
+                </span>
+                <span className="font-mono text-xs text-white/35 group-hover:text-white/70 transition-colors">
+                  {link.num}
+                </span>
+              </a>
+            ))}
+          </nav>
+
+          {/* Bottom Action Pair */}
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <a
+              href="/account"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] py-3.5 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+            >
+              <User className="w-3.5 h-3.5 text-blue-400" />
+              <span>My Account</span>
+            </a>
+            <a
+              href="/#studio"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-white py-3.5 text-xs font-semibold text-black hover:bg-white/90 transition-colors"
+            >
+              <span>Work With Us</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
         </div>
       )}
-    </header>
+    </>
   );
 }
