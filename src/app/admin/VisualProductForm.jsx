@@ -67,6 +67,7 @@ export default function VisualProductForm({ product }) {
     downloadFileName: product?.downloadFileName || '',
     downloadFileSize: product?.downloadFileSize || 0,
     installationGuide: [],
+    included: [],
     featured: false,
     featuredOrder: 0,
     published: false,
@@ -224,7 +225,12 @@ export default function VisualProductForm({ product }) {
           .split('\n')
           .map((value) => value.trim())
           .filter(Boolean),
-        included: Array.isArray(form.included) ? form.included : [],
+        included: Array.isArray(form.included)
+          ? form.included.map((value) => String(value).trim()).filter(Boolean)
+          : String(form.included || '')
+              .split('\n')
+              .map((value) => value.trim())
+              .filter(Boolean),
       };
       const id = product?.dbId || product?.id;
       const response = await fetch(id ? `/api/products/${encodeURIComponent(id)}` : '/api/products', {
@@ -750,7 +756,19 @@ export default function VisualProductForm({ product }) {
                 }))
               }
             />
-            <div className="mt-5">
+            <div className="mt-5 grid gap-5 md:grid-cols-2">
+              <Field
+                label="Key Highlights / What's Included"
+                hint="One point per line (first 3 show on the Featured Card, all show on Product Page)"
+              >
+                <textarea
+                  rows={4}
+                  className={input}
+                  placeholder={'Native GPU accelerated Color Page integration\nFull ACES and DaVinci YRGB Color Management'}
+                  value={text('included', '\n')}
+                  onChange={(e) => set('included', e.target.value)}
+                />
+              </Field>
               <Field label="Installation guide" hint="One step per line">
                 <textarea
                   rows={4}
