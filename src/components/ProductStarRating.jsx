@@ -24,9 +24,10 @@ export default function ProductStarRating({ averageRating = 0, reviewCount = 0, 
               key={star}
               className={`w-3 h-3 ${
                 isFilled
-                  ? 'fill-sky-300 text-sky-300'
+                  ? 'fill-sky-300 text-sky-300 star-shimmer-wave'
                   : 'fill-transparent text-white/20'
               }`}
+              style={isFilled ? { animationDelay: `${(star - 1) * 110}ms` } : undefined}
               strokeWidth={1.75}
             />
           );
