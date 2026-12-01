@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import BeforeAfterSlider from '@/components/BeforeAfterSlider';
 import ProductReviews from '@/components/ProductReviews';
+import ProductStarRating from '@/components/ProductStarRating';
 import { useCurrency } from '@/context/CurrencyContext';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import LoginModal from '@/components/LoginModal';
@@ -405,6 +406,11 @@ export default function ProductViewClient({ asset, relatedAssets = [] }) {
                 <p className="text-sm text-white/70 mt-2 font-sans leading-relaxed">
                   {asset.tagline}
                 </p>
+                <ProductStarRating
+                  averageRating={asset.averageRating}
+                  reviewCount={asset.reviewCount}
+                  className="mt-3"
+                />
               </div>
 
               <div className="pt-4 border-t border-white/[0.08]">
@@ -637,6 +643,11 @@ export default function ProductViewClient({ asset, relatedAssets = [] }) {
                     <p className="text-xs text-white/60 mt-1 line-clamp-2">
                       {rel.tagline}
                     </p>
+                    <ProductStarRating
+                      averageRating={rel.averageRating}
+                      reviewCount={rel.reviewCount}
+                      className="mt-2.5"
+                    />
                   </div>
 
                   <div className="pt-4 mt-6 border-t border-white/[0.08] flex items-center justify-between text-xs font-mono">

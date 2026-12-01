@@ -16,6 +16,7 @@ export async function GET(_request, { params }) {
     include: {
       category: true,
       _count: { select: { downloads: true } },
+      reviews: { where: { approved: true }, select: { rating: true } },
     },
   });
 
@@ -59,6 +60,7 @@ export async function PATCH(request, { params }) {
       include: {
       category: true,
       _count: { select: { downloads: true } },
+      reviews: { where: { approved: true }, select: { rating: true } },
     },
     });
 

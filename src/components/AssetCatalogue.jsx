@@ -7,6 +7,7 @@ import { useCurrency } from '@/context/CurrencyContext';
 import { Search, ArrowUpRight, Monitor, Share2, Check, Sparkles, Download } from 'lucide-react';
 import ProductCardVisual from './ProductCardVisual';
 import BeforeAfterSlider from './BeforeAfterSlider';
+import ProductStarRating from './ProductStarRating';
 import { DEFAULT_COMPARISON_SETTINGS } from '@/lib/comparison';
 import { subscribeToProductUpdates } from '@/lib/events';
 
@@ -237,6 +238,12 @@ export default function AssetCatalogue({
                 <p className="text-xs text-white/70 mt-2 line-clamp-2 leading-relaxed font-sans">
                   {asset.tagline}
                 </p>
+
+                <ProductStarRating
+                  averageRating={asset.averageRating}
+                  reviewCount={asset.reviewCount}
+                  className="mt-2.5"
+                />
               </div>
 
               <div className="pt-4 mt-6 border-t border-white/[0.08] flex items-start justify-between text-xs font-mono">

@@ -95,6 +95,7 @@ export default async function ProductPage({ params }) {
     include: {
       category: true,
       _count: { select: { downloads: true } },
+      reviews: { where: { approved: true }, select: { rating: true } },
     },
   });
 
@@ -113,6 +114,7 @@ export default async function ProductPage({ params }) {
       include: {
         category: true,
         _count: { select: { downloads: true } },
+        reviews: { where: { approved: true }, select: { rating: true } },
       },
       take: 3,
     });

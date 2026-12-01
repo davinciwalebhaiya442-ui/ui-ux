@@ -27,6 +27,7 @@ export async function GET(request) {
       include: {
         category: { select: { id: true, name: true, slug: true } },
         _count: { select: { downloads: true } },
+        reviews: { where: { approved: true }, select: { rating: true } },
       },
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * limit,

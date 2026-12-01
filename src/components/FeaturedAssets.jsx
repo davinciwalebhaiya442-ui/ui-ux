@@ -5,6 +5,7 @@ import { useProducts } from '@/data/useProducts';
 import { useCurrency } from '@/context/CurrencyContext';
 import { ASSETS } from '@/data/assets';
 import { ArrowUpRight, Check, Download, Monitor, Terminal, Sparkles, Star } from 'lucide-react';
+import ProductStarRating from './ProductStarRating';
 
 const resolveUrl = (val) => {
   if (!val) return '';
@@ -226,6 +227,11 @@ export default function FeaturedAssets({ onSelectAsset, initialProducts = [] }) 
                     {card1.tagline || card1.description}
                   </p>
 
+                  <ProductStarRating
+                    averageRating={card1.averageRating}
+                    reviewCount={card1.reviewCount}
+                  />
+
                   <div className="space-y-2 pt-2">
                     {Array.isArray(card1.included) && card1.included.length > 0 ? (
                       card1.included.slice(0, 3).map((feat, i) => (
@@ -343,6 +349,12 @@ export default function FeaturedAssets({ onSelectAsset, initialProducts = [] }) 
               <p className="text-xs sm:text-sm text-white/70 leading-relaxed mt-2 font-sans">
                 {card2.tagline || card2.description}
               </p>
+
+              <ProductStarRating
+                averageRating={card2.averageRating}
+                reviewCount={card2.reviewCount}
+                className="mt-2.5"
+              />
             </div>
 
             <div className="pt-6 mt-6 border-t border-white/[0.08] flex items-start justify-between text-xs font-mono">
@@ -417,6 +429,12 @@ export default function FeaturedAssets({ onSelectAsset, initialProducts = [] }) 
               <p className="text-xs sm:text-sm text-white/70 leading-relaxed mt-2 font-sans">
                 {card3.tagline || card3.description}
               </p>
+
+              <ProductStarRating
+                averageRating={card3.averageRating}
+                reviewCount={card3.reviewCount}
+                className="mt-2.5"
+              />
             </div>
 
             <div className="pt-6 mt-6 border-t border-white/[0.08] flex items-start justify-between text-xs font-mono">
@@ -477,6 +495,12 @@ export default function FeaturedAssets({ onSelectAsset, initialProducts = [] }) 
               <p className="text-xs sm:text-sm text-white/70 mt-1.5 leading-relaxed font-sans">
                 {card4.tagline || card4.description}
               </p>
+
+              <ProductStarRating
+                averageRating={card4.averageRating}
+                reviewCount={card4.reviewCount}
+                className="mt-2.5"
+              />
             </div>
 
             <div className="pt-4 mt-6 border-t border-white/[0.08] flex justify-between items-start text-xs font-mono">
@@ -532,6 +556,12 @@ export default function FeaturedAssets({ onSelectAsset, initialProducts = [] }) 
               <p className="text-xs sm:text-sm text-white/70 mt-1.5 leading-relaxed font-sans">
                 {card5.tagline || card5.description}
               </p>
+
+              <ProductStarRating
+                averageRating={card5.averageRating}
+                reviewCount={card5.reviewCount}
+                className="mt-2.5"
+              />
             </div>
 
             <div className="pt-4 mt-6 border-t border-white/[0.08] flex justify-between items-start text-xs font-mono">

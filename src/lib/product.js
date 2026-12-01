@@ -60,6 +60,11 @@ export function toFrontendProduct(product) {
     compatibility: product.software || [],
     os: product.os || product.software?.join(' / ') || '',
     installation: product.installationGuide || [],
+    reviewCount: Array.isArray(product.reviews) ? product.reviews.length : 0,
+    averageRating:
+      Array.isArray(product.reviews) && product.reviews.length > 0
+        ? Number((product.reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / product.reviews.length).toFixed(1))
+        : 0,
   };
 }
 

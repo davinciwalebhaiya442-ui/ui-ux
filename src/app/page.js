@@ -13,6 +13,7 @@ async function getInitialProducts() {
       include: {
         category: { select: { id: true, name: true, slug: true } },
         _count: { select: { downloads: true } },
+        reviews: { where: { approved: true }, select: { rating: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: 100,
