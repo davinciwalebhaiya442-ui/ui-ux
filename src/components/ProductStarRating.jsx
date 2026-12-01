@@ -24,7 +24,7 @@ export default function ProductStarRating({ averageRating = 0, reviewCount = 0, 
               key={star}
               className={`w-3 h-3 ${
                 isFilled
-                  ? 'fill-amber-400 text-amber-400'
+                  ? 'fill-sky-300 text-sky-300'
                   : 'fill-transparent text-white/20'
               }`}
               strokeWidth={1.75}
