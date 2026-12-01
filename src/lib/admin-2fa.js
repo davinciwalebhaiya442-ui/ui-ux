@@ -4,7 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { sendEmail } from '@/lib/email';
 
 const COOKIE_NAME = 'dwb_admin_2fa';
-const COOKIE_MAX_AGE = 60 * 60 * 12; // 12 hours
+const TOKEN_VERSION = 'v2';
+const COOKIE_MAX_AGE = 60 * 60 * 2; // Strict 2-hour max server-side lifetime
 
 function getSecret() {
   return (
@@ -16,7 +17,7 @@ function getSecret() {
 
 export function sign2FAToken(userId) {
   const issuedAt = Date.now();
-  const data = `${userId}:${issuedAt}`;
+  const data = `${TOKEN_VERSION}:${userId}:${issuedAt}`;
   const sig = crypto.createHmac('sha256', getSecret()).update(data).digest('hex');
   return `${data}:${sig}`;
 }
@@ -24,17 +25,18 @@ export function sign2FAToken(userId) {
 export function verify2FAToken(userId, token) {
   if (!userId || !token) return false;
   const parts = String(token).split(':');
-  if (parts.length !== 3) return false;
-  const [tokenUserId, issuedAtStr, sig] = parts;
+  if (parts.length !== 4) return false;
+  const [version, tokenUserId, issuedAtStr, sig] = parts;
+  if (version !== TOKEN_VERSION) return false;
   if (tokenUserId !== userId) return false;
 
   const issuedAt = Number(issuedAtStr);
   if (isNaN(issuedAt)) return false;
 
-  // Max age: 7 days
+  // Strict 2-hour max lifetime
   if (Date.now() - issuedAt > COOKIE_MAX_AGE * 1000) return false;
 
-  const data = `${tokenUserId}:${issuedAtStr}`;
+  const data = `${version}:${tokenUserId}:${issuedAtStr}`;
   const expectedSig = crypto.createHmac('sha256', getSecret()).update(data).digest('hex');
 
   const sigBuf = Buffer.from(sig);
@@ -52,8 +54,8 @@ export async function getVerifiedAdminUserIdFromCookie() {
     const cookie = cookieStore.get(COOKIE_NAME);
     if (!cookie?.value) return null;
     const parts = String(cookie.value).split(':');
-    if (parts.length !== 3) return null;
-    const userId = parts[0];
+    if (parts.length !== 4) return null;
+    const userId = parts[1];
     if (!verify2FAToken(userId, cookie.value)) return null;
     return userId;
   } catch {
@@ -75,12 +77,12 @@ export async function verifyAdmin2FACookie(userId) {
 export async function setAdmin2FACookie(userId) {
   const token = sign2FAToken(userId);
   const cookieStore = cookies();
+  // Session cookie (no maxAge) clears automatically when browser closes + 2h server-side HMAC limit
   cookieStore.set(COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
-    maxAge: COOKIE_MAX_AGE,
   });
   return token;
 }
