@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { getAuthenticatedUser } from '@/lib/supabase/server';
 import { ensureProfile } from '@/lib/account';
 import { createSignedDownloadUrl } from '@/lib/storage/r2';
+import { markUrlCooldown, pickHealthyDownloadUrl } from '@/lib/downloadFailover';
 
 const attempts = new Map();
 
@@ -106,17 +107,37 @@ export async function POST(request, { params }) {
       }
     };
 
+    const body = await request.json().catch(() => ({}));
+    const failedUrl = typeof body?.failedUrl === 'string' ? body.failedUrl.trim() : '';
+    const skipUrls = Array.isArray(body?.skipUrls)
+      ? body.skipUrls.map((u) => String(u || '').trim()).filter(Boolean)
+      : [];
+    if (failedUrl) {
+      markUrlCooldown(failedUrl);
+      if (!skipUrls.includes(failedUrl)) skipUrls.push(failedUrl);
+    }
+
     if (isUrl || (!rawKey && mirrors.length > 0)) {
       const allLinks = rawKey ? [rawKey, ...mirrors.filter((m) => m !== rawKey)] : mirrors;
       let selectedUrl = allLinks[0];
+      let failoverUsed = false;
 
       if (allLinks.length > 1) {
         const dlCount = await prisma.download.count({ where: { productId: product.id } }).catch(() => 0);
-        selectedUrl = allLinks[dlCount % allLinks.length];
+        const picked = await pickHealthyDownloadUrl(allLinks, {
+          skipUrls,
+          rotationOffset: dlCount,
+        });
+        if (picked.url) {
+          selectedUrl = picked.url;
+          failoverUsed = picked.failoverUsed;
+        }
       }
 
       const fallbackMirrors = allLinks.filter((u) => u !== selectedUrl);
-      await recordDownloadEvent();
+      if (!failedUrl) {
+        await recordDownloadEvent();
+      }
 
       return Response.json({
         url: selectedUrl,
@@ -124,6 +145,7 @@ export async function POST(request, { params }) {
         isExternal: true,
         isDrive: selectedUrl.includes('drive.google.com'),
         mirrors: fallbackMirrors,
+        failoverUsed,
       });
     }
 

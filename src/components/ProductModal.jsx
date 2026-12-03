@@ -16,6 +16,8 @@ export default function ProductModal({ asset, onClose }) {
   const [directDownloadUrl, setDirectDownloadUrl] = useState('');
   const [directDownloadName, setDirectDownloadName] = useState('');
   const [mirrorUrls, setMirrorUrls] = useState([]);
+  const [triedUrls, setTriedUrls] = useState([]);
+  const [switchingMirror, setSwitchingMirror] = useState(false);
   const [downloadError, setDownloadError] = useState('');
   const [loginPrompt, setLoginPrompt] = useState(null); // null | 'download' | 'purchase'
   const [purchaseStage, setPurchaseStage] = useState('idle');
@@ -132,6 +134,7 @@ export default function ProductModal({ asset, onClose }) {
       setDirectDownloadUrl(data.url);
       setDirectDownloadName(fileName);
       setMirrorUrls(Array.isArray(data.mirrors) ? data.mirrors : []);
+      setTriedUrls(data.url ? [data.url] : []);
       setDownloadStatusText('Download package ready! Initiating transfer...');
       setDownloadSuccess(true);
       setIsDownloading(false);
@@ -521,9 +524,38 @@ export default function ProductModal({ asset, onClose }) {
                     </div>
                   )}
                   {mirrorUrls.length > 0 && (
-                    <div className="pt-2 mt-2 border-t border-emerald-500/20 pl-6 space-y-1.5">
-                      <div className="text-[11px] text-white/60">
-                        Link blocked or Drive quota exceeded? Try a Backup Mirror:
+                    <div className="pt-2 mt-2 border-t border-emerald-500/20 pl-6 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-[11px] text-white/60">
+                          Link blocked or Drive quota exceeded?
+                        </div>
+                        <button
+                          type="button"
+                          disabled={switchingMirror}
+                          onClick={async () => {
+                            setSwitchingMirror(true);
+                            try {
+                              const nextSkip = Array.from(new Set([...triedUrls, directDownloadUrl].filter(Boolean)));
+                              const res = await fetch(`/api/products/${asset.slug || asset.id}/download`, {
+                                method: 'POST',
+                                headers: { 'content-type': 'application/json' },
+                                body: JSON.stringify({ failedUrl: directDownloadUrl, skipUrls: nextSkip }),
+                              });
+                              const d = await res.json().catch(() => ({}));
+                              if (res.ok && d.url) {
+                                setDirectDownloadUrl(d.url);
+                                setMirrorUrls(Array.isArray(d.mirrors) ? d.mirrors : []);
+                                setTriedUrls([...nextSkip, d.url]);
+                                window.open(d.url, '_blank', 'noopener,noreferrer');
+                              }
+                            } finally {
+                              setSwitchingMirror(false);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-[11px] font-mono text-sky-300 transition-colors disabled:opacity-50"
+                        >
+                          <span>{switchingMirror ? 'Checking next link...' : 'Auto-Switch to Next Working Link ↻'}</span>
+                        </button>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {mirrorUrls.map((mirrorUrl, idx) => (
