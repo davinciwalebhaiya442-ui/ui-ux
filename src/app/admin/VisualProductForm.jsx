@@ -66,6 +66,7 @@ export default function VisualProductForm({ product }) {
     downloadFileKey: product?.downloadFileKey || '',
     downloadFileName: product?.downloadFileName || '',
     downloadFileSize: product?.downloadFileSize || 0,
+    downloadMirrors: Array.isArray(product?.downloadMirrors) ? product.downloadMirrors : [],
     installationGuide: [],
     included: [],
     featured: false,
@@ -228,6 +229,12 @@ export default function VisualProductForm({ product }) {
         included: Array.isArray(form.included)
           ? form.included.map((value) => String(value).trim()).filter(Boolean)
           : String(form.included || '')
+              .split('\n')
+              .map((value) => value.trim())
+              .filter(Boolean),
+        downloadMirrors: Array.isArray(form.downloadMirrors)
+          ? form.downloadMirrors.map((value) => String(value).trim()).filter(Boolean)
+          : String(form.downloadMirrors || '')
               .split('\n')
               .map((value) => value.trim())
               .filter(Boolean),
@@ -737,6 +744,22 @@ export default function VisualProductForm({ product }) {
                   )}
                 </div>
               )}
+
+              {/* BACKUP / MIRROR DOWNLOAD LINKS (ANTI-QUOTA ROTATION) */}
+              <div className="mt-4 pt-4 border-t border-white/10">
+                <Field
+                  label="Backup / Mirror Download Links (Optional — Anti-Quota Rotation)"
+                  hint="One URL per line (extra Google Drive copies, MediaFire, Mega). System auto-rotates links & shows Backup Mirror buttons to users if a link hits Drive quota."
+                >
+                  <textarea
+                    rows={3}
+                    className={input}
+                    placeholder={'https://drive.google.com/file/d/mirror-copy-2/view\nhttps://drive.google.com/file/d/mirror-copy-3/view'}
+                    value={text('downloadMirrors', '\n')}
+                    onChange={(e) => set('downloadMirrors', e.target.value)}
+                  />
+                </Field>
+              </div>
             </div>
             <MediaManager
               slug={form.slug}

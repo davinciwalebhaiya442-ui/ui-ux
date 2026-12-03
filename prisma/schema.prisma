@@ -85,6 +85,7 @@ model Product {
   downloadFileKey   String?
   downloadFileName  String?
   downloadFileSize  Int?
+  downloadMirrors   Json        @default("[]")
   access             ProductAccess[]
   downloads         Download[]
   reviews           ProductReview[]

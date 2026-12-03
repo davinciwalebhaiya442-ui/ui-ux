@@ -29,6 +29,7 @@ export const productSchema = z.object({
   downloadFileKey: urlOrText,
   downloadFileName: urlOrText,
   downloadFileSize: z.coerce.number().int().min(0).optional().nullable(),
+  downloadMirrors: z.array(z.string().trim()).default([]),
   featured: z.boolean().default(false),
   featuredOrder: z.coerce.number().int().min(0).default(0),
   published: z.boolean().default(false),
@@ -47,6 +48,9 @@ export function toFrontendProduct(product) {
     downloadFileKey: product.downloadFileKey || null,
     downloadFileName: product.downloadFileName || null,
     downloadFileSize: product.downloadFileSize || null,
+    downloadMirrors: Array.isArray(product.downloadMirrors)
+      ? product.downloadMirrors.map((u) => String(u || '').trim()).filter(Boolean)
+      : [],
     thumbnailKey: product.thumbnailKey || null,
     beforeImage: product.beforeImage || null,
     afterImage: product.afterImage || null,

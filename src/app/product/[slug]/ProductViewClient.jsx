@@ -34,6 +34,7 @@ export default function ProductViewClient({ asset, relatedAssets = [] }) {
   const [downloadStatusText, setDownloadStatusText] = useState('');
   const [directDownloadUrl, setDirectDownloadUrl] = useState('');
   const [directDownloadName, setDirectDownloadName] = useState('');
+  const [mirrorUrls, setMirrorUrls] = useState([]);
   const [downloadError, setDownloadError] = useState('');
   const [loginPrompt, setLoginPrompt] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -171,6 +172,7 @@ export default function ProductViewClient({ asset, relatedAssets = [] }) {
       const fileName = data.fileName || `${asset.slug || 'asset'}.zip`;
       setDirectDownloadUrl(data.url);
       setDirectDownloadName(fileName);
+      setMirrorUrls(Array.isArray(data.mirrors) ? data.mirrors : []);
       setDownloadStatusText('Download package ready! Initiating transfer...');
       setDownloadSuccess(true);
       setIsDownloading(false);
@@ -508,6 +510,27 @@ export default function ProductViewClient({ asset, relatedAssets = [] }) {
                     <Download className="w-3.5 h-3.5" />
                     <span>Click here to manually download ({directDownloadName})</span>
                   </a>
+                  {mirrorUrls.length > 0 && (
+                    <div className="pt-2 mt-2 border-t border-emerald-500/20 space-y-1.5">
+                      <p className="text-[11px] text-white/60 font-sans">
+                        Link blocked or Drive quota exceeded? Try a Backup Mirror:
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {mirrorUrls.map((mirrorUrl, idx) => (
+                          <a
+                            key={idx}
+                            href={mirrorUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-mono text-sky-300 transition-colors"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            <span>Mirror {idx + 1}</span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

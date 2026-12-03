@@ -54,15 +54,20 @@ export async function POST(request, { params }) {
     }
     attempts.set(clientIdentifier, [...recent, now]);
 
-    // For FREE products, NO LOGIN REQUIRED! Direct download!
-    if (!product.downloadFileKey) {
+    const rawKey = (product.downloadFileKey || '').trim();
+    const mirrors = Array.isArray(product.downloadMirrors)
+      ? product.downloadMirrors
+          .map((u) => String(u || '').trim())
+          .filter((u) => u.startsWith('http://') || u.startsWith('https://'))
+      : [];
+
+    if (!rawKey && mirrors.length === 0) {
       return Response.json(
         { error: 'Download package will be available in the library shortly.' },
         { status: 404 }
       );
     }
 
-    const rawKey = (product.downloadFileKey || '').trim();
     const isUrl = rawKey.startsWith('http://') || rawKey.startsWith('https://');
     const isDrive = isUrl && rawKey.includes('drive.google.com');
     const fileName = product.downloadFileName || (isDrive ? 'Google Drive Cloud Archive' : `${product.slug || 'package'}.zip`);
@@ -101,14 +106,24 @@ export async function POST(request, { params }) {
       }
     };
 
-    if (isUrl) {
+    if (isUrl || (!rawKey && mirrors.length > 0)) {
+      const allLinks = rawKey ? [rawKey, ...mirrors.filter((m) => m !== rawKey)] : mirrors;
+      let selectedUrl = allLinks[0];
+
+      if (allLinks.length > 1) {
+        const dlCount = await prisma.download.count({ where: { productId: product.id } }).catch(() => 0);
+        selectedUrl = allLinks[dlCount % allLinks.length];
+      }
+
+      const fallbackMirrors = allLinks.filter((u) => u !== selectedUrl);
       await recordDownloadEvent();
 
       return Response.json({
-        url: rawKey,
+        url: selectedUrl,
         fileName,
         isExternal: true,
-        isDrive,
+        isDrive: selectedUrl.includes('drive.google.com'),
+        mirrors: fallbackMirrors,
       });
     }
 
@@ -128,14 +143,7 @@ export async function POST(request, { params }) {
         expiresIn: 3600,
         isExternal: false,
         isDrive: false,
-      });
-
-      return Response.json({
-        url,
-        fileName,
-        expiresIn: 3600,
-        isExternal: false,
-        isDrive: false,
+        mirrors,
       });
     } catch (storageErr) {
       console.error('Storage error creating signed download URL:', storageErr);
